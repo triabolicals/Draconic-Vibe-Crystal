@@ -100,7 +100,9 @@ impl GrowthData {
         let mut out = [0u8; 10];
         match mode {
             1|2 => {
-                let cap_range = if mode != 2 { (500, 250) } else { (2550, 5 )};
+                let x = rng.get_value_2(5);
+                for _ in 0..x { rng.get_value(); }
+                let cap_range = if mode != 2 { (425, 250) } else { (2550, 5 )};
                 let mut total = 0;
                 while total < cap_range.1 || total > cap_range.0 {
                     total = 0;
@@ -142,8 +144,8 @@ impl GrowthData {
         match grow_mode {
             1|2|4 => {
                 self.person_grow.iter().for_each(|x| {
-                    let ran_grow = self.calculate_growth(x.0, grow_mode);
                     let person = PersonData::try_get_2(x.0);
+                    let ran_grow = self.calculate_growth(person.hash(), grow_mode);
                     let person_grow = person.get_grow();
                     for i in 0..10 { person_grow.set_item(i as i32, ran_grow[i]); }
                     Self::adaptive_grow(person);

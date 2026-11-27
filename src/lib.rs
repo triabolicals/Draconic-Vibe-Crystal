@@ -1,5 +1,4 @@
 #![feature(string_replace_in_place)]
-
 use skyline::patching::Patch;
 pub use engage::{app::{IMess, IMessMethods}, prelude::*};
 pub use unity::{system::string::*, prelude::*};
@@ -11,11 +10,11 @@ mod gamedata;
 mod dvc;
 mod enums;
 mod patches;
-mod sequences;
+#[allow(unused)] mod sequences;
 pub mod menus;
 
 pub static mut CONFIG: DVCConfig = DVCConfig::default();
-pub const VERSION: &str = "2.17.1.4";
+pub const VERSION: &str = "2.17.2.5";
 pub const VARIABLE_VERSION: i32 = 10;
 
 #[skyline::main(name = "vibe")]

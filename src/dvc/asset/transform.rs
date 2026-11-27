@@ -48,13 +48,13 @@ fn set_transform_appearance(this: CombatRecord, unit: Unit, calculator: BattleCa
 fn bullet_attack_result(unit: Unit, item: ItemData) -> AssetTable_Result {
     let array = Array::<Il2CppString>::from_slice(&[Il2CppString::new("コンバット"), Il2CppString::new("弾丸")]).unwrap();
     let result = AssetTable_Result::get_from_unit(AssetTable_Modes::combat(), unit, array);
-    if item.is_bullet() { AssetTable::s_condition_flags().add_3(item); }
-    result.commit(AssetTable_Modes::combat());
-    result.replace(AssetTable_Modes::combat());
+    let conditions = AssetConditions::new(unit, 2, item);
     AnimData::remove(result, true, true);
+    UnitAssetMenuData::set_assets(result, unit, &conditions);
     let body_anims = result.get_body_anims();
     body_anims.clear();
-    let female = get_outfit_data().get_dress_gender(result.get_dress_model()).value == 2;
+    let db = get_outfit_data();
+    let female = db.get_dress_gender(result.get_dress_model()).value == 2;
     result.get_body_anims().add(AnimData::bullet_anim(false, female).into());
     if unit.is_engaging_2() {
         result.get_body_anims().add(AnimData::bullet_anim(true, female).into());
