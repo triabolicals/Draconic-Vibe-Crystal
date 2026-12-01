@@ -344,7 +344,7 @@ impl RandomizedGameData {
         println!("Randomized Data committed");
     }
     pub fn update_enemy_emblem(&self, data: &GameData) {
-        if !DVCFlags::RandomEnable.get_value() {
+        if !DVCFlags::RandomEnable.get_value() && DVCVariable::EmblemRecruitment.get_value() == 0 {
             data.emblem_pool.enemy_emblem.iter().for_each(|enemy|{
                 enemy.reset();
                 enemy.update_engage_atk();
@@ -356,90 +356,87 @@ impl RandomizedGameData {
             enemy.reset();
             enemy.update_engage_atk();
             let upgrade = enemy_index > 1;
-            let randomized_index = enemy.get_replacement_index();
-            if let Some(original_data) = enemy.get_replacement_source() {
-                if let Some(original) = data.emblem_pool.emblem_data.iter().find(|v| v.hash == original_data.hash()){
-                    if randomized_index != enemy.emblem_index {
-                        enemy_data.set_female(original_data.get_female());
-                        enemy_data.set_good_weapon(original_data.get_good_weapon());
-                        enemy_data.set_face_icon_name_darkness(original_data.get_face_icon_name_darkness());
-                        enemy_data.set_face_icon_name(original_data.get_face_icon_name());
-                        let items = &original.level_data[0].style_item;
-                        let sync_hash = [
-                            get_sync_emblem_skill_hash(randomized_index as i32, 0, &data.emblem_pool),
-                            get_sync_emblem_skill_hash(randomized_index as i32, 1, &data.emblem_pool),
-                            get_sync_emblem_skill_hash(randomized_index as i32, 2, &data.emblem_pool),
-                        ];
-                        let n_skills = if enemy_index < 2 || sync_hash[1] == 0 { 1 } else if sync_hash[2] == 0 { 2 } else { 3 };
-                        if let Some(level_data) = enemy.emblem_data.get_level_data() {
-                            level_data.iter().enumerate().for_each(|(i, level)| {
-                                let engage = level.get_engage_skills();
-                                engage.clear();
-                                let engage_skill = get_enemy_emblem_engage_skill(randomized_index as i32, i > 1, enemy_index > 1, &data.emblem_pool);
-                                if engage_skill != 0 {
-                                    if DVCVariable::EmblemEngageSkill.get_value() != 0 {
-                                        engage.add_2(SkillData::try_get_2(self.engage_skills.get_engage_skill_index(engage_skill)), SkillData_Categorys::god(), 0);
-                                    }
-                                    else { engage.add_2(SkillData::try_get_2(engage_skill), SkillData_Categorys::god(), 0); }
+            if let Some(((replacement_data, randomized_index), original)) = enemy.get_replacement_god_index().zip(enemy.get_emblem_data()){
+                enemy_data.set_female(replacement_data.get_female());
+                enemy_data.set_good_weapon(replacement_data.get_good_weapon());
+                enemy_data.set_face_icon_name_darkness(replacement_data.get_face_icon_name_darkness());
+                enemy_data.set_face_icon_name(replacement_data.get_face_icon_name());
+                let items = &original.level_data[0].style_item;
+                let sync_hash = [
+                    get_sync_emblem_skill_hash(randomized_index as i32, 0, &data.emblem_pool),
+                    get_sync_emblem_skill_hash(randomized_index as i32, 1, &data.emblem_pool),
+                    get_sync_emblem_skill_hash(randomized_index as i32, 2, &data.emblem_pool),
+                ];
+                if enemy.is_changed() {
+                    let n_skills = if enemy_index < 2 || sync_hash[1] == 0 { 1 } else if sync_hash[2] == 0 { 2 } else { 3 };
+                    if let Some(level_data) = enemy.emblem_data.get_level_data() {
+                        level_data.iter().enumerate().for_each(|(i, level)| {
+                            let engage = level.get_engage_skills();
+                            engage.clear();
+                            let engage_skill = get_enemy_emblem_engage_skill(randomized_index as i32, i > 1, enemy_index > 1, &data.emblem_pool);
+                            if engage_skill != 0 {
+                                if DVCVariable::EmblemEngageSkill.get_value() != 0 {
+                                    engage.add_2(SkillData::try_get_2(self.engage_skills.get_engage_skill_index(engage_skill)), SkillData_Categorys::god(), 0);
                                 }
-                                let syncs = level.get_synchro_skills();
-                                let engaged = level.get_engaged_skills();
-                                syncs.clear();
-                                engaged.clear();
-                                let n = if i == 1 && n_skills == 3 { 2 } else { n_skills };
-                                for x in 0..n {
-                                    let mut hash = sync_hash[x];
-                                    if hash == 0 { break; }
-                                    if let Some(pos) = EmblemSkillPool::EIRIKA_SYNCS.iter().position(|v| *v == sync_hash[x]).filter(|v| *v < 6) {
-                                        if upgrade { hash = EmblemSkillPool::EIRIKA_SYNCS[pos + 6]; }
-                                    }
-                                    else if upgrade {
-                                        let skill = SkillData::try_get_from_hash(hash);
-                                        if !skill.high_skill().is_null() { hash = skill.high_skill().hash(); }
-                                    }
-                                    let o_skill = SkillData::try_get_from_hash(hash);
-                                    let index = o_skill.index();
-                                    let skill = self.engage_skills.get_sync_replacement_skill(index);
-                                    syncs.add_2(skill, SkillData_Categorys::god(), 0);
-                                    if randomized_index == 11 {
-                                        if x == 0 { 2 } else { 5 };
-                                        let eirika_sync_index = if x == 0 { 2 } else { 5 } + if upgrade { 6 } else { 0 };
-                                        let index = SkillData::try_get_from_hash(EmblemSkillPool::EIRIKA_SYNCS[eirika_sync_index]).index();
-                                        engaged.add_2(self.engage_skills.get_sync_replacement_skill(index), SkillData_Categorys::god(), 0);
-                                    }
-                                    else { engaged.add_2(self.engage_skills.get_sync_replacement_skill(index), SkillData_Categorys::god(), 0); }
+                                else { engage.add_2(SkillData::try_get_2(engage_skill), SkillData_Categorys::god(), 0); }
+                            }
+                            let syncs = level.get_synchro_skills();
+                            let engaged = level.get_engaged_skills();
+                            syncs.clear();
+                            engaged.clear();
+                            let n = if i == 1 && n_skills == 3 { 2 } else { n_skills };
+                            for x in 0..n {
+                                let mut hash = sync_hash[x];
+                                if hash == 0 { break; }
+                                if let Some(pos) = EmblemSkillPool::EIRIKA_SYNCS.iter().position(|v| *v == sync_hash[x]).filter(|v| *v < 6) {
+                                    if upgrade { hash = EmblemSkillPool::EIRIKA_SYNCS[pos + 6]; }
                                 }
-                                let style = level.get_style_engage_items();
-                                style.m_items().iter().enumerate().for_each(|(i, style)| {
-                                    let c = style.get_count() as usize;
-                                    style.clear();
-                                    for x in 0..c {
-                                        let hash = items[3 * i + x];
-                                        if hash != 0 { style.add(self.engage_weapons.get_replacement(hash)); }
-                                    }
-                                });
+                                else if upgrade {
+                                    let skill = SkillData::try_get_from_hash(hash);
+                                    if !skill.high_skill().is_null() { hash = skill.high_skill().hash(); }
+                                }
+                                let o_skill = SkillData::try_get_from_hash(hash);
+                                let index = o_skill.index();
+                                let skill = self.engage_skills.get_sync_replacement_skill(index);
+                                syncs.add_2(skill, SkillData_Categorys::god(), 0);
+                                if randomized_index == 11 {
+                                    if x == 0 { 2 } else { 5 };
+                                    let eirika_sync_index = if x == 0 { 2 } else { 5 } + if upgrade { 6 } else { 0 };
+                                    let index = SkillData::try_get_from_hash(EmblemSkillPool::EIRIKA_SYNCS[eirika_sync_index]).index();
+                                    engaged.add_2(self.engage_skills.get_sync_replacement_skill(index), SkillData_Categorys::god(), 0);
+                                }
+                                else { engaged.add_2(self.engage_skills.get_sync_replacement_skill(index), SkillData_Categorys::god(), 0); }
+                            }
+                            let style = level.get_style_engage_items();
+                            style.m_items().iter().enumerate().for_each(|(i, style)| {
+                                let c = style.get_count() as usize;
+                                style.clear();
+                                for x in 0..c {
+                                    let hash = items[3 * i + x];
+                                    if hash != 0 { style.add(self.engage_weapons.get_replacement(hash)); }
+                                }
                             });
-                        }
-                    } else {
-                        if let Some(level_data) = enemy.emblem_data.get_level_data() {
-                            level_data.iter().enumerate().for_each(|(_, level)| {
-                                let e = level.get_engaged_skills();
-                                let s = level.get_synchro_skills();
-                                let e2 = level.get_engage_skills();
-                                let engaged: Vec<_> = e.m_list().iter().map(|v| self.engage_skills.get_sync_replacement_index(v.value as i32 & 0xFFF)).collect();
-                                let sync: Vec<_> = s.m_list().iter().map(|v| self.engage_skills.get_sync_replacement_index(v.value as i32 & 0xFFF)).collect();
-                                let engage: Vec<_> = e2.m_list().iter().map(|v| self.engage_skills.get_engage_skill_index(v.value as i32 & 0xFFF)).collect();
-                                replace_skill_array(e, &engaged);
-                                replace_skill_array(s, &sync);
-                                replace_skill_array(e2, &engage);
-                                let style = level.get_style_engage_items();
-                                style.m_items().iter().for_each(|v| {
-                                    let items: Vec<_> = v.iter().map(|v| self.engage_weapons.get_replacement(v.hash())).collect();
-                                    v.clear();
-                                    items.iter().for_each(|i|{v.add(*i); });
-                                });
+                        });
+                    }
+                } else {
+                    if let Some(level_data) = enemy.emblem_data.get_level_data() {
+                        level_data.iter().enumerate().for_each(|(_, level)| {
+                            let e = level.get_engaged_skills();
+                            let s = level.get_synchro_skills();
+                            let e2 = level.get_engage_skills();
+                            let engaged: Vec<_> = e.m_list().iter().map(|v| self.engage_skills.get_sync_replacement_index(v.value as i32 & 0xFFF)).collect();
+                            let sync: Vec<_> = s.m_list().iter().map(|v| self.engage_skills.get_sync_replacement_index(v.value as i32 & 0xFFF)).collect();
+                            let engage: Vec<_> = e2.m_list().iter().map(|v| self.engage_skills.get_engage_skill_index(v.value as i32 & 0xFFF)).collect();
+                            replace_skill_array(e, &engaged);
+                            replace_skill_array(s, &sync);
+                            replace_skill_array(e2, &engage);
+                            let style = level.get_style_engage_items();
+                            style.m_items().iter().for_each(|v| {
+                                let items: Vec<_> = v.iter().map(|v| self.engage_weapons.get_replacement(v.hash())).collect();
+                                v.clear();
+                                items.iter().for_each(|i|{v.add(*i); });
                             });
-                        }
+                        });
                     }
                 }
             }

@@ -190,24 +190,12 @@ impl DVC {
     pub extern "C" fn event_handler(event: &Event<SystemEvent>) {
         if let Event::Args(ev) = event {
             match ev {
-                SystemEvent::ProcInstJump {proc, label } => {
-                    if Self::get().print_events { println!("[Proc Jump]: {} [{}], Desc: {}/{}, Label: {}", proc.get_name(), proc.get_hash_code(),  proc.get_desc_index(), proc.m_descs().len(),  *label); }
-                    Self::on_proc_jump(*proc, *label);
-                }
+                SystemEvent::ProcInstJump {proc, label } => { Self::on_proc_jump(*proc, *label); }
                 SystemEvent::ProcInstBind { proc, parent: _} => {
                     let proc = proc.borrow();
-                    if Self::get().print_events {
-                        let desc = proc.get_desc_index();
-                        let hash = proc.get_hash_code();
-                        let descs = proc.m_descs();
-                        println!("[Proc Bind]: {} ({}), Desc: {}/{} Parent: {}", (*proc).get_name(), hash, desc , descs.len(), (*proc).get_super().get_name());
-                    }
                     Self::on_proc_bind(*proc);
                 }
-                SystemEvent::SaveLoaded {ty, slot_id} => {
-                    if Self::get().print_events { println!("[SaveLoaded Event] Type: {}, Slot: {}", *ty, *slot_id); }
-                    if *ty > 1 { DVC::get().on_save_load(); }
-                }
+                SystemEvent::SaveLoaded {ty, slot_id} => { if *ty > 1 { DVC::get().on_save_load(); } }
                 _ => {}
             }
         }
@@ -316,7 +304,7 @@ impl DVC {
         unit::item::change_liberation_type();
         if DVCVariable::MisercodeKind.get_setting_value() > 0 { unit::item::change_misercode_type(); }
         for x in 0..30 { if let Some(key) = DVCVariable::from(x).map(|v| v.get_key()) { DVCVariables::log_variable(key); } }
-        let seals = DVCVariables::has_dlc() && (DVCFlags::RandomEnable.get_value() || DVCVariables::is_main_chapter_complete(67));
+        let seals = DVCVariables::has_dlc() && (DVCFlags::RandomEnable.get_value() || DVCVariables::is_main_chapter_complete(66));
         GameVariableManager::set_bool("G_CC_エンチャント", seals);
         GameVariableManager::set_bool("G_CC_マージカノン", seals);
         if DVCVariables::is_main_chapter_complete(22) {
