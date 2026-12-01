@@ -51,6 +51,7 @@ pub enum DVCFlags {
     Supports = 44,
     WeaponSkill = 45,
     ExerciseStat = 46,
+    DisableCustomEmblemRecruit = 47,
     PlayerAppearance = 50,
     CustomUnits = 51,
     OnlyRecruitmentSetting = 52,
@@ -118,6 +119,7 @@ impl DVCFlags {
             44 => Some(Self::Supports),
             45 => Some(Self::WeaponSkill),
             46 => Some(Self::ExerciseStat),
+            47 => Some(Self::DisableCustomEmblemRecruit),
             50 => Some(Self::PlayerAppearance),
             51 => Some(Self::CustomUnits),
             52 => Some(Self::OnlyRecruitmentSetting),
@@ -151,6 +153,7 @@ impl DVCFlags {
                     Self::CustomUnits => DVCVariable::UnitRecruitment.get_value() == 1 && gamedata::GameData::get().person_pool.playable.len() > 41,
                     Self::CustomUnitRecruitDisable =>  gamedata::GameData::get().person_pool.playable.len() > 41,
                     Self::CustomEmblemsRecruit => DVCVariable::EmblemRecruitment.get_value() == 1 && gamedata::GameData::get().emblem_pool.recruitment_list.len() > 19,
+                    Self::DisableCustomEmblemRecruit => gamedata::GameData::get().emblem_pool.recruitment_list.len() > 19,
                     Self::CustomSkillEnemy => SkillData::get_count() > 1260,
                     _ => true
                 };
@@ -206,8 +209,8 @@ impl DVCFlags {
         }
     }
     pub fn is_bypass_disable(self) -> bool {
-        let v = self as i64;
-        (1 << v) & 0x2010000397i64 != 0
+        let v = self as u64;
+        (1 << v) & 0x82010000397Au64 != 0
     }
     pub fn set_value_from_config(set_value: bool){
         let mut flag_value = 0i64;

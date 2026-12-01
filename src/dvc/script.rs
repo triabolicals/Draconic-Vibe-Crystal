@@ -2,8 +2,7 @@ pub use engage::{
     app::eventscript::*, EventScriptExt,
     moon_sharp::interpreter::{dynvalue::*, script::*, ITableMethods},
 };
-use engage::app::{IItemDataMethods, IPersonDataMethods, ScriptUnit};
-use unity::prelude::*;
+use engage::app::{IItemDataMethods, IPersonDataMethods, ScriptUnit, ScriptUtil};
 use crate::{
     DVCFlags, DVCVariables,
     enums::KENGEN, gamedata::EmblemPool, enums::PIDS,
@@ -28,30 +27,22 @@ pub extern "C" fn install_dvc_script_functions(script: EventScript) {
     if DVCVariables::get_sequence() == 4 { 
         script.register_action("UnitJoin", unit_join);
         script.register_action("UnitJoinSilent", unit_join_silent);
+        script.register_action("GodUnitCreate", god_unit_create);
     }
 }
 extern "C" fn unit_join(args: Array<DynValue>, _: OptionalMethod) {
-    let is_fx =
-        args.iter().any(|v|
-            if v.get_type().value == 4 {
-                let s = v.get_string().to_rust_string();
-                PIDS[36..].contains(&s.as_str())
-            }
-            else { false }
-    );
-    if is_fx { ScriptUnit::unit_join(args); }
+    let is_base_game_person = args.iter().filter_map(|d| il2str(d.get_string())).any(|pid| PIDS.contains(&pid.as_str()));
+    if is_base_game_person { ScriptUnit::unit_join(args); }
 }
 extern "C" fn unit_join_silent(args: Array<DynValue>, _: OptionalMethod) {
-    let is_fx =
-        args.iter().any(|v|
-            if v.get_type().value == 4 {
-                let s = v.get_string().to_rust_string();
-                PIDS[36..].contains(&s.as_str())
-            }
-            else { false }
-        );
-    if is_fx { 
-        for i in 0..3 { ScriptUnit::unit_join_impl(args, i); } 
+    let is_base_game_person = args.iter().filter_map(|d| il2str(d.get_string())).any(|pid| PIDS.contains(&pid.as_str()));
+    if is_base_game_person { ScriptUnit::unit_join_silent(args); }
+}
+extern "C" fn god_unit_create(args: Array<DynValue>, _: OptionalMethod) {
+    if !DVCFlags::DisableCustomEmblemRecruit.get_value() { ScriptUnit::god_unit_create(args) }
+    else if args.is_empty() { return }
+    else if let Some(gid) = il2str(args.get(0).get_string()){
+        if EmblemPool::GIDS.iter().any(|c| gid.ends_with(c)) { ScriptUnit::god_unit_create(args); }
     }
 }
 extern "C" fn dvc_alear_is_female(_args: Array<DynValue>, _: OptionalMethod) -> DynValue{ DynValue::new_number(DVCVariable::LueurGender.get_value() as f64) }

@@ -23,7 +23,6 @@ pub enum DVCMenu {
     ViewEmblemOrder = 16,
     CustomUnitOrder2 = 17,
     CustomUnitJob = 18,
-    #[cfg(feature = "debug")] DebugMenu = 19,
 }
 impl DVCMenu {
     pub fn from(i: i32) -> Option<Self> {
@@ -47,7 +46,6 @@ impl DVCMenu {
             16 => Some(Self::ViewEmblemOrder),
             17 => Some(Self::CustomUnitOrder2),
             18 => Some(Self::CustomUnitJob),
-            #[cfg(feature = "debug")] 19 => Some(Self::DebugMenu),
             _ => None,
         }
     }
@@ -70,7 +68,6 @@ impl DVCMenu {
                 Self::CustomUnitOrder2 => UnitRecruitment.get_value() == 4,
                 Self::CustomEmblemOrder => EmblemRecruitment.get_value() == 3,
                 Self::CustomUnitJob => ClassMode.get_value() == 6,
-                #[cfg(feature = "debug")] Self::DebugMenu => DVCConfig::get().debug,
                 _ => { true }
             };
         if enable { BasicMenuItem_Attribute::enable() } else { BasicMenuItem_Attribute::hide() }
@@ -89,18 +86,8 @@ impl DVCMenu {
     }
     pub fn get_items(&self) -> Vec<DVCMenuItemKind> {
         match self {
-            #[cfg(feature = "debug")]
-            DVCMenu::DebugMenu => {
-                [
-                    Debug(DVCDebug::ClearMap), 
-                    Debug(DVCDebug::OpenWorldMap), 
-                    Debug(DVCDebug::ChangeChapterState), 
-                    Debug(DVCDebug::AverageLevel),
-                ].to_vec()
-            }
             DVCMenu::Main => { 
                 [
-                    #[cfg(feature = "debug")] Menu(Self::DebugMenu),
                     Flag(RandomEnable), Flag(OnlyRecruitmentSetting),
                     Command(DVCCommand::ReRandJob),
                     Menu(Self::Recruitment), Menu(Self::Emblem), Menu(Self::Skill),
@@ -111,7 +98,7 @@ impl DVCMenu {
             }
             DVCMenu::Recruitment => {
                 [Variable(UnitRecruitment), Variable(EmblemRecruitment), Flag(CustomUnits), Flag(CustomEmblemsRecruit),
-                    Flag(RRGenderUnitMatch), Flag(ExcludeDLCUnitRR), Flag(ExcludeDLCEmblemRR),
+                    Flag(RRGenderUnitMatch), Flag(ExcludeDLCUnitRR), Flag(ExcludeDLCEmblemRR), Flag(DisableCustomEmblemRecruit),
                     Menu(Self::CustomUnitOrder), Menu(Self::CustomUnitOrder2), Menu(Self::CustomEmblemOrder)
                 ].to_vec()
             }
