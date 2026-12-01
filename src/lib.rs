@@ -14,7 +14,7 @@ mod patches;
 pub mod menus;
 
 pub static mut CONFIG: DVCConfig = DVCConfig::default();
-pub const VERSION: &str = "2.17.2.5";
+pub const VERSION: &str = "2.17.2.6";
 pub const VARIABLE_VERSION: i32 = 10;
 
 #[skyline::main(name = "vibe")]

@@ -137,60 +137,6 @@ pub fn assign_tomes(unit: Unit) {
         if let Some(item) = weapon_db.get_tome(job_rank, total_level, !is_player) { add_item_no_dup(unit, item); }
     }
 }
-/*
-pub fn assign_unique_items(unit: Unit) {
-    /*
-    let weapon_db = GameData::get_weapon_db();
-    dispose_duplicates(unit.get_item_list());
-    let pid = unit.get_person().hash();
-    let veyle = pid == PIDS[32];
-    let job_hash = unit.job.parent.hash;
-    let enemy = unit.person.get_asset_force() != 0;
-    if veyle {
-        magic_dagger_weapon_change(unit.get_job());
-        unit.item_list.add_iid_no_duplicate(MISERCODE);
-    }  // Misercode for Veyle
-    if job_hash == 185670709 || veyle {
-        if let Some(item) = ItemData::get(OBSCURITE) {
-            unit.add_item(item);
-            if let Some(skill) = item.equip_condition.and_then(|sid| SkillData::get(sid)) {
-                unit.add_private_skill(skill);
-            }
-        }
-    } // Obscurite for Veyle / Fell Child Veyle
-
-    if unit.job.get_max_weapon_level(9) > 1 &&  unit.job.mask_skills.find_sid("SID_竜石装備").is_some() && (pid != PIDS[36] && pid != PIDS[37])
-        && unit.item_list.unit_items.iter().any(|i| i.as_ref().is_some_and(|i| i.item.flag.value &  0x4000000 != 0))
-    {
-        dispose_item_type(unit.item_list, 9);   // Dragonstone for classes that have the equip dragonstone skill
-        if let Some(stone1) = weapon_db.get_dragon_stone(enemy) { unit.item_list.add_item_no_duplicate(stone1);  }
-        if let Some(stone2) = weapon_db.get_dragon_stone(enemy) { unit.item_list.add_item_no_duplicate(stone2); }
-    }
-    // Mage Canon
-    if unit.job.get_max_weapon_level(9) > 1 && unit.job.mask_skills.find_sid("SID_弾丸装備").is_some()
-        && unit.item_list.unit_items.iter().any(|i| i.as_ref().is_some_and(|i| i.item.flag.value &  0x8000000 != 0))
-    {
-        dispose_item_type(unit.item_list, 9);
-        if let Some(item) = weapon_db.get_generic_weapon(9, 1) { unit.item_list.add_item_no_duplicate(item); }
-        if enemy {
-            if let Some(item) = weapon_db.get_random_weapon(Some(unit), 9, 6, enemy) {
-                unit.item_list.add_item_no_duplicate(item);
-            }
-        }
-    }
-    if pid == PIDS[36] {
-        dispose_item_type(unit.item_list, 9);
-        unit.item_list.add_iid_no_duplicate("IID_邪竜石");
-        unit.item_list.add_iid_no_duplicate("IID_邪竜石_魔法攻撃");
-    }
-    else if pid == PIDS[37] {
-        dispose_item_type(unit.item_list, 9);
-        unit.item_list.add_iid_no_duplicate("IID_邪竜石");
-        unit.item_list.add_iid_no_duplicate("IID_邪竜石_騎馬特効");
-    }
-    */
-}
-*/
 
 pub fn assign_staffs(unit: Unit) {
     let weapon_db = GameData::get_weapon_db();
@@ -267,12 +213,6 @@ pub fn adjust_missing_weapons(unit: Unit) {
         }
     }
     add_equip_condition(unit);
-    #[cfg(feature="debug")]
-    for i in 0..8 {
-        if unit.get_item(i).m_item().index() > 2 {
-            println!("Adding Missing Weapon {} Item #{} {}: {}", i, unit.get_name(), i + 1, unit.get_item(i).m_item().get_name());
-        }
-    }
 }
 
 pub fn add_generic_weapons(unit: Unit) {
@@ -468,16 +408,16 @@ pub fn change_misercode_type(){
     misercode.set_range_o(2);
     misercode.set_range_i(1);
     misercode.set_kind(ItemData_Kinds{value});
+    give.add("SID_毒", SkillData_Categorys::item(), 0);
     let flag = misercode.get_flag();
     flag.set_or_clear(false, 0x4000000);
     flag.set_or_clear(false, 0x8000000);
+    misercode.set_attr(ItemData_Attrs::magic());
     match value  {
         4 => {
             equip.add("SID_飛行特効", SkillData_Categorys::equip(), 0);
             misercode.set_range_o(3);
-            misercode.set_range_i(2);
         }
-        5 => { give.add("SID_毒", SkillData_Categorys::item(), 0); }
         8 => {
             misercode.set_range_o(1);
             equip.add("SID_２回行動", SkillData_Categorys::equip(), 0);
@@ -485,13 +425,11 @@ pub fn change_misercode_type(){
         9 => {
             misercode.set_equip_condition("SID_竜石装備");
             flag.set_or_clear(true, 0x4000000);
-            misercode.set_range_o(1);
-            misercode.set_range_i(1);
         }
         10 => {
             misercode.set_equip_condition("SID_弾丸装備");
             flag.set_or_clear(true, 0x8000000);
-            misercode.set_range_o(10);
+            misercode.set_range_o(12);
             misercode.set_range_i(3);
         }
         _ => {}
@@ -523,43 +461,34 @@ pub fn change_liberation_type()  {
         give.clear();
         flag.set_or_clear(false, 0x4000000);
         flag.set_or_clear(false, 0x8000000);
+        liberation.set_range_i(1);
+        liberation.set_range_o(1);
         liberation.set_attr(ItemData_Attrs::physical());
         match l_type {
             4 => {
                 liberation.set_range_o(3);
-                liberation.set_range_i(2);
                 equip.add("SID_飛行特効", SkillData_Categorys::equip(), 0);
             }
             5 => {
                 liberation.set_range_o(2);
-                liberation.set_range_i(1);
                 give.add("SID_毒", SkillData_Categorys::item(), 0);
             }
             6 => {
                 liberation.set_range_o(2);
-                liberation.set_range_i(1);
                 liberation.set_attr(ItemData_Attrs::magic());
             }
-            8 => {
-                liberation.set_range_o(1);
-                equip.add("SID_２回行動", SkillData_Categorys::equip(), 0);
-            }
+            8 => { equip.add("SID_２回行動", SkillData_Categorys::equip(), 0); }
             9 => {
                 liberation.set_equip_condition("SID_竜石装備");
                 flag.set_or_clear(true, 0x4000000);
-                liberation.set_range_o(1);
-                liberation.set_range_i(1);
             }
             10 => {
                 liberation.set_equip_condition("SID_弾丸装備");
                 flag.set_or_clear(true, 0x8000000);
-                liberation.set_range_o(10);
+                liberation.set_range_o(12);
                 liberation.set_range_i(3);
             }
-            _ => {
-                liberation.set_range_o(1);
-                liberation.set_range_i(1);
-            }
+            _ => {}
         }
     }
 }
