@@ -12,7 +12,6 @@ use engage::{
 mod order;
 mod submenu;
 mod command;
-// mod output;
 mod job;
 
 use super::*;
@@ -40,6 +39,7 @@ pub enum DVCMenuItemKind {
     Command(DVCCommand),
     Order(RecruitmentOrder),
     Job(DVCJobItem),
+    Growth(i32),
 }
 
 impl DVCMenuItemKind {
@@ -52,7 +52,7 @@ impl DVCMenuItemKind {
             DVCMenuItemKind::Command(command) => { command as i32 | (4 << 8) }
             DVCMenuItemKind::Order(order) => { order as i32 | (5 << 8) }
             DVCMenuItemKind::Job(mode) => { mode as i32 | (6 << 8) }
-            #[cfg(feature = "debug")] DVCMenuItemKind::Debug(debug) => { debug as i32 | (7 << 8) }
+            DVCMenuItemKind::Growth(stat) => { stat | (7 << 8) }
         }
     }
     pub fn from_i32(value: i32) -> Option<DVCMenuItemKind> {
@@ -66,6 +66,7 @@ impl DVCMenuItemKind {
             4 => DVCCommand::from(v).map(|cmd| Self::Command(cmd)),
             5 => RecruitmentOrder::from(v).map(|order| Self::Order(order)),
             6 => DVCJobItem::from(v).map(|job| Self::Job(job)),
+            7 => Some(Self::Growth(v)),
             _ => None,
         }
     }
@@ -90,6 +91,10 @@ impl DVCBasicMenuItem {
             DVCMenuItemKind::Flag(flag) => flag.build_attribute(),
             DVCMenuItemKind::Order(order) => order.build_attribute(self),
             DVCMenuItemKind::Job(job) => job.build_attribute(),
+            DVCMenuItemKind::Growth(_) => {
+                if DVCVariable::PersonalGrowthMode.get_value() == 5 { BasicMenuItem_Attribute::enable() }
+                else { BasicMenuItem_Attribute::hide() }
+            }
         }
     }
     #[override_virtual(name="OnSelect")]
@@ -247,6 +252,21 @@ impl DVCBasicMenuItem {
             DVCMenuItemKind::Job(job) => {
                 if job == DVCJobItem::UnitJob && !DVCVariables::is_main_menu() { BasicMenu_Result::pass() } 
                 else { job.custom_call(self) }
+            }
+            DVCMenuItemKind::Growth(stat) => {
+                if let Some(increase) = Self::get_change(true){
+                    let i = stat * 4;
+                    let var = DVCVariable::GrowthMax.get_setting_value();
+                    let v = (var >> i) & 15;
+                    let new_value =
+                        if increase { if v >= 11 { 0 } else { v + 1 } }
+                        else { if v <= 0 { 11 } else { v - 1 } };
+                    let new_var = (var & (!(15 << i))) | (new_value << i);
+                    DVCVariable::GrowthMax.set_value(new_var);
+                    self.update_text1();
+                    BasicMenu_Result::se_cursor()
+                }
+                else { BasicMenu_Result::pass() }
             }
             _ => BasicMenu_Result::pass(),
         }

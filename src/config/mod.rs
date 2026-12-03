@@ -59,6 +59,7 @@ pub struct DVCConfig {
     // Growths
     pub random_grow: i32,
     pub enemy_off: i8,
+    pub growth_limits: i32,
     // Assets
     pub random_class_outfits: i32,
     pub generic_mode: i32,
@@ -153,6 +154,7 @@ impl DVCConfig {
             engage_skill_mode: 0,
             flags: 0,
             class_f: 0,
+            growth_limits: 0,
         };
         config
     }
@@ -482,6 +484,7 @@ impl DVCConfig {
             DVCVariable::GenderClassM => { self.class_m = value; }
             DVCVariable::GenderClassF => { self.class_f = value; },
             DVCVariable::EnemyCapabilityOffset => { self.enemy_off = value as i8; },
+            DVCVariable::GrowthMax => { self.growth_limits = value; },
             _ => {}
         }
     }
@@ -526,6 +529,7 @@ impl DVCConfig {
             DVCVariable::GenderClassM => { self.class_m }
             DVCVariable::GenderClassF => { self.class_f }
             DVCVariable::EnemyCapabilityOffset => self.enemy_off as i32,
+            DVCVariable::GrowthMax => self.growth_limits,
             _ => { 0 }
         }
     }

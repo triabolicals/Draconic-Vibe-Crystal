@@ -449,7 +449,6 @@ pub fn change_liberation_type()  {
         DVCVariable::LiberationKind.init_var(1, true);
         l_type = 1;
     }
-    println!("Liberation Kind: {}", l_type);
     for x in ["IID_リベラシオン", "IID_リベラシオン改_ノーマル", "IID_リベラシオン改"]  {
         let liberation = ItemData::get(x.into());
         liberation.set_kind(ItemData_Kinds{value: l_type});

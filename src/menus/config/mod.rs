@@ -69,7 +69,7 @@ impl DVCSettingMenu {
             }
             if emblem_change { randomized.update_enemy_emblem(data); }
             if self.is_flag_change(DVCFlags::PersonalCaps)|| self.is_variable_change(DVCVariable::PersonalGrowthMode) ||
-                self.is_flag_change(DVCFlags::RandomClassGrowth) || self.is_flag_change(DVCFlags::AdaptiveGrowths) || self.is_flag_change(DVCFlags::MaxStatCaps)
+                self.is_flag_change(DVCFlags::RandomClassGrowth) || self.is_flag_change(DVCFlags::AdaptiveGrowths) || self.is_flag_change(DVCFlags::MaxStatCaps) || self.is_variable_change(DVCVariable::GrowthMax)
             {
                 data.growth_data.update();
             }

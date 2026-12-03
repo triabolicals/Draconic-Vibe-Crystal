@@ -47,13 +47,11 @@ pub fn hub_item_randomization() {
                     if item.get_kind().value < 14 {
                         let new_iid = item_pool.random_item(RandomItemReplacementType::Exploration, false);
                         a.set_aid(new_iid);
-                        // println!("New Item Replacement: {} -> {} [{}]", engage::app::Mess::get_game_data_name(item.get_iid()), engage::app::Mess::get_game_data_name(new_iid), ItemData::get(new_iid).get_kind().value);
                     }
                 }
                 else { a.set_aid(item.get_iid()); }
             }
         });
-    println!("Hub Item Randomization: {} [Completed]", random);
 }
 
 
@@ -102,6 +100,10 @@ pub fn hub_access_data_confirm_content(this: HubAccessData, manager: HubAccessMa
                     return;
                 }
             }
+        }
+        if DVCVariable::UnitRecruitment.get_value() == 0 {
+            call_original!(this, manager, optional_method);
+            return;
         }
         if let Some(person) = il2str(this.try_get_pid()).and_then(|v| to_opt(PersonData::get(v.into()))) {
             if PersonPool::is_playable(person) {

@@ -141,7 +141,7 @@ pub fn enemy_player_character_replacement(this: Unit) {
     }
 }
 pub fn enemy_unit_stat_scaling(unit: Unit, target_level: i32, level_offset: Option<i32>) {
-    let mut grow: [i32; 10] = [0; 10];
+    let mut grow: [i32; 11] = [0; 11];
     let person = unit.get_person();
     let job = unit.get_job();
     let diff = DVCVariables::user_data().get_difficulty(false).value;
@@ -170,7 +170,7 @@ pub fn enemy_unit_stat_scaling(unit: Unit, target_level: i32, level_offset: Opti
     else {
         for i in 0..10 { grow[i] = person_grow.get(i as i32) as i32; }
     }
-    if unit.get_person().get_asset_force().value == 1{
+    if unit.get_person().get_asset_force().value != 0 {
         if JobDataBase::get().get_by_hash(job.hash()).is_none_or(|v| !v.zero_diff_grow) || (job.hash() != person.get_job().hash()) {
             let diff_grow =
                 match diff {
@@ -185,7 +185,7 @@ pub fn enemy_unit_stat_scaling(unit: Unit, target_level: i32, level_offset: Opti
     let offset = person.get_capability_offset();
     let mut n_level = target_level + level_off - 1;
     if n_level < 1 { n_level = 0; }
-    for i in 0..10 {
+    for i in 0..11 {
         let v = UnitUtil::get_round_grow(n_level * grow[i]);
         let stat = v + offset.get_item(i as i32) as i32;
         let stat = clamp_value(stat, (i == 0) as i32, 127);

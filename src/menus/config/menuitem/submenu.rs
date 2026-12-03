@@ -133,6 +133,7 @@ impl DVCMenu {
             DVCMenu::Growth => {
                 [Variable(PersonalGrowthMode), Flag(RandomStartingApt), Flag(RandomClassGrowth),
                     Flag(AdaptiveGrowths), Flag(PersonalCaps), Flag(Autolevel), Flag(PostChapterAutolevel),
+                    Growth(0), Growth(1), Growth(2), Growth(3), Growth(4), Growth(5), Growth(6), Growth(7),
                 ].to_vec()
             }
             DVCMenu::Enemy => {

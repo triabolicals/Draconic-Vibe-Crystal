@@ -48,6 +48,7 @@ pub enum DVCVariable {
     GenericAppearance = 25, // "G_GenericMode"
     RandomLearnLevel = 26,
     EnemyCapabilityOffset = 27,
+    GrowthMax = 28,
     EnemyRevivalStone = 30, // G_EnemyRevivalStone"
     EnemySkillGauge = 31,   // "G_EnemySkillGauge"
     EnemyJobGauge = 32, // "G_EnemyJobGauge"
@@ -106,6 +107,7 @@ impl DVCVariable {
             25 => Some(Self::GenericAppearance),
             26 => Some(Self::RandomLearnLevel),
             27 => Some(Self::EnemyCapabilityOffset),
+            28 => Some(Self::GrowthMax),
             30 => Some(Self::EnemyRevivalStone),
             31 => Some(Self::EnemySkillGauge),
             32 => Some(Self::EnemyJobGauge),
@@ -205,6 +207,7 @@ impl DVCVariable {
                     }
                     else { Self::set_by_key(self.get_key(), 0); }
                 }
+                Self::GrowthMax => { self.init_var(value, true); }
                 _ => {
                     let idx = *self as i32;
                     if idx < 100 && idx != 27 { value = clamp_value(value, 0, self.get_max()); }
@@ -258,6 +261,7 @@ impl DVCVariable {
             Self::EmblemParalogueGenericLevel => "RingGenericLevel",
             Self::GenderClassF => "G_SJF",
             Self::GenderClassM => "G_SJM",
+            Self::GrowthMax => "G_GrowLimit",
         }
     }
     pub fn can_a_call(&self) -> bool {  // Require to ACall to Change Value
@@ -271,7 +275,7 @@ impl DVCVariable {
     }
     pub fn rebuild_menu_custom_call(&self) -> bool {
         match self {
-            Self::Continuous|Self::UnitRecruitment|Self::EmblemRecruitment|Self::ClassMode => { true }
+            Self::Continuous|Self::UnitRecruitment|Self::EmblemRecruitment|Self::ClassMode|Self::PersonalGrowthMode => { true }
             _ => false
         }
     }
@@ -312,7 +316,8 @@ impl DVCVariable {
             Self::UnitDeployment => 8,
             Self::InteractSetting => 7,
             Self::ClassMode => 6 + DVCVariables::is_main_menu() as i32,
-            Self::Continuous|Self::FogOfWar|Self::EngraveLevel|Self::PersonalGrowthMode  => 5,
+            Self::PersonalGrowthMode  => 6,
+            Self::Continuous|Self::FogOfWar|Self::EngraveLevel => 5,
             Self::UnitRecruitment => { 4 + (PersonPool::get().playable.len() > 41) as i32 }
             Self::Reclassing => 4,
             Self::EmblemInherit|Self::EmblemRecruitment|Self::EmblemDeployment|Self::TerrainEffect|Self::ExplorationItem|Self::UnitInventory|Self::EmblemAppearance|Self::GenericAppearance => 4,

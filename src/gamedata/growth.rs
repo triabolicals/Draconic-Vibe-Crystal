@@ -117,10 +117,10 @@ impl GrowthData {
                 if let Some(data) = self.person_grow.iter().find(|x| x.0 == hash){
                     let mut grows: Vec<u8> = data.1.iter().map(|&x| x).collect();
                     grows.remove(9);
-                    for i in 0..9 {
+                    grows.remove(8);
+                    for i in 0..8 {
                         if let Some(v) = grows.get_remove(rng) { out[i] = v; }
                     }
-                    out[9] = data.1[9];
                 }
             }
             4 => {
@@ -129,6 +129,19 @@ impl GrowthData {
                     let mut v = (rng.get_value_2(11) as u8) * 5;
                     for i in 1..5 { if rn < (16 >> i) { v += 50; } }
                     out[i] = v;
+                }
+            }
+            5 => {
+                let grow_limit = DVCVariable::GrowthMax.get_setting_value();
+                for i in 0..9 {
+                    let stat = if i == 6 { 1 } else if i > 6 { i - 1 } else { i };
+                    let value = (grow_limit >> 4*stat) & 0xF;
+                    if value <= 0 { out[i] = 5 * self.person_stats[i].get_random_element(rng).map(|u| *u).unwrap(); }
+                    else if value == 1 { out[i] = 0; }
+                    else {
+                        let range = if i == 8 { value } else { 2 * value - 1 };
+                        out[i] = (rng.get_value_2(range) as u8) * 5;
+                    }
                 }
             }
             _ => {
@@ -142,7 +155,7 @@ impl GrowthData {
     pub fn update_personal_grow(&self) {
         let grow_mode = DVCVariable::PersonalGrowthMode.get_value();
         match grow_mode {
-            1|2|4 => {
+            1|2|4|5 => {
                 self.person_grow.iter().for_each(|x| {
                     let person = PersonData::try_get_2(x.0);
                     let ran_grow = self.calculate_growth(person.hash(), grow_mode);

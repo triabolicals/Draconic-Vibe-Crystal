@@ -1,6 +1,6 @@
 use std::sync::OnceLock;
 use engage::{
-    app::{Mess_IconCategory, IJobDataMethods, IStructBase, Language},
+    app::{Mess_IconCategory, IJobDataMethods, IStructBase, Language, CapabilityDefinition},
     Mess,
 };
 use crate::VERSION;
@@ -202,45 +202,28 @@ impl DVCConfigText {
                 };
                 item.set_m_help_text(help.into());
             }
-            #[cfg(feature = "debug")]
-            DVCMenuItemKind::Debug(debug) => {
-                match debug {
-                    DVCDebug::ClearMap => {
-                        item.set_m_command_text("Clear".into());
-                        item.set_m_title_text("Complete Chapter".into());
-                        item.set_m_help_text("Sets the Win (勝利) variable to true.".into());
-                    }
-                    DVCDebug::AverageLevel => {
-                        item.set_m_command_text(item.value().to_string().into());
-                        item.set_m_title_text("Set Player Average Level".into());
-                        item.set_m_help_text("Sets the average player level for autoscaling tests".into());
-                    }
-                    DVCDebug::OpenWorldMap => {
-                        item.set_m_command_text("Open".into());
-                        item.set_m_title_text("Unlock World Map".into());
-                        item.set_m_help_text("Open all nodes on the world map.".into());
-                    }
-                    DVCDebug::ChangeChapterState => {
-                        let index = item.value();
-                        let name = get_chapter_from_idx(index);
-                        let key = GameVariableManager::get_bool(format!("G_Cleared_{}", name));
-                        item.set_m_command_text(format!("{} [{}]", name, if key { "C"} else { "U" }).into());
-                        item.set_m_help_text("Toggle Chapter state between cleared / uncleared.".into());
-                        item.set_m_title_text("Toggle Chapter State".into());
-                    }
-                }
+            DVCMenuItemKind::Growth(stat) => {
+                item.set_m_help_text("Set the upper limit of personal growth.".into());
+                let title =
+                    match stat {
+                        1 => format!("{}/{}", CapabilityDefinition::get_name(1), CapabilityDefinition::get_name(6)), // Str/ Mag
+                        2..6 => CapabilityDefinition::get_name(stat).to_string(),
+                        6|7 => CapabilityDefinition::get_name(stat+1).to_string(),
+                        _ => CapabilityDefinition::get_name(0).to_rust_string(),    // HP
+                    };
+                item.set_m_title_text(format!("{} Growth Limit", title).into());
+                let v = DVCVariable::GrowthMax.get_setting_value();
+                let value = (v >> (stat * 4)) & 0xF;
+                let command_text =
+                if value <= 0 { "Default".to_string() }
+                else if stat == 7 { ((value - 1) * 5).to_string() }
+                else { ((value - 1)*10).to_string() };
+                item.set_m_command_text(command_text.into());
             }
             DVCMenuItemKind::Command(command) => {
                 item.set_m_is_arrow( false);
                 item.set_m_is_command_icon( true);
                 match command {
-                    /*
-                    DVCCommand::Credits => {
-                        item.set_m_command_text("Debug".into());
-                        item.set_m_title_text("Debug Button".into());
-                        item.set_m_help_text("For testing purposes only. Behavior is unexpected".into());
-                    }
-                     */
                     DVCCommand::Menu => {
                         item.set_m_command_text("View".into());
                         item.set_m_help_text("View Draconic Vibe Crystal settings".into());
@@ -355,7 +338,6 @@ impl DVCConfigText {
         }
         let mut version_str = String::new();
         version_str += VERSION;
-        #[cfg(feature = "debug")]{ version_str += " Debug"; }
         engage::TitleBar::open_header(draconic_vibe_name(), VERSION, "");
         /*
         if let Some(key_help) = TitleBar::get_instance().current_title.as_ref().map(|v| v.key_help) {

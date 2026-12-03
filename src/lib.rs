@@ -14,7 +14,7 @@ mod patches;
 pub mod menus;
 
 pub static mut CONFIG: DVCConfig = DVCConfig::default();
-pub const VERSION: &str = "2.17.2.6";
+pub const VERSION: &str = "2.17.3";
 pub const VARIABLE_VERSION: i32 = 10;
 
 #[skyline::main(name = "vibe")]
@@ -24,10 +24,6 @@ pub fn main() {
     Patch::in_text(0x02517830).bytes(&[0xa0, 0x02, 0x80, 0x52]).unwrap();
     Patch::in_text(0x0251a9c0).bytes(&[0x01, 0x00, 0x84, 0x52]).unwrap();
     Patch::in_text(0x024cba50).bytes(&[0x01, 0x00, 0x85, 0x52]).unwrap();
-    #[cfg(feature = "debug")]{
-        Patch::in_text(0x0228151c).bytes(&[0x8A, 0x0C, 0x80, 0x52]).unwrap();
-        Patch::in_text(0x02281fb8).bytes(&[0x88, 0x0C, 0x80, 0x52]).unwrap();
-    }
     dvc::DVC::install();
     skyline::install_hooks!(
         dvc::script::script_get_string,
