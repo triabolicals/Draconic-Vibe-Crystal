@@ -442,6 +442,7 @@ impl DVCConfig {
                 if hash_set.contains(key.into()) { hash_set.remove(key.into()); }
             });
         }
+        if DVCVariables::is_random_map() { DVCFlags::SharedBonds.set_value(true); }
     }
     pub fn set_value(&mut self, dvc_key: DVCVariable, value: i32){
         match dvc_key {
