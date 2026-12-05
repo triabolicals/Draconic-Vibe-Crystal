@@ -8,15 +8,21 @@ use engage::{
     List_1Ext,
     moon_sharp::interpreter::{dynvalue::*, script::*,  ITableMethods},
 };
+use engage::app::PersonData;
 use crate::{DVCVariable, DVCVariables, gamedata::PersonPool};
 use unity::{Cast, OptionalMethod, system::string::IIl2CppStringMethods};
 
 fn person_index_convert(person_index: i32) -> Option<i32> {
     if DVCVariable::UnitRecruitment.get_value()  == 0 || person_index < 1 { return None; }
-    if let Some(person) = crate::utils::to_opt(engage::app::PersonData::try_get_2(person_index)){
+    if let Some(person) = crate::utils::to_opt(PersonData::try_get_2(person_index)){
         if let Some(person) = PersonPool::get_replacement_2(person, false){ return Some(person.index()); }
     }
     None
+}
+pub fn person_is_inspected(person: PersonData) -> bool {
+    let index = person.index();
+    let inspectors = MapInspectors::get_instance();
+    inspectors.m_inspectors().iter().any(|i| person_in_inspector(i, index))
 }
 
 pub fn adjust_person_map_inspectors() {
@@ -82,106 +88,31 @@ fn adjust_inspector(inspector: MapInspector, free_deploy: bool) {
             return;
         }
     }
-    let kind = MapInspectorKind::from(kind);
-    match kind {
-        MapInspectorKind::UnitCommandPrepare | MapInspectorKind::TargetSelect | MapInspectorKind::EngageAfter | MapInspectorKind::EngageBefore|
-        MapInspectorKind::Pickup => {
-            let inspector = unsafe { inspector.cast::<PersonInspector>() };
-            if let Some(person) = person_index_convert(inspector.m_person()) { inspector.set_m_person(person); }
-        }
-        MapInspectorKind::Die | MapInspectorKind::ReviveBefore | MapInspectorKind::ReviveAfter | MapInspectorKind::Fixed => {
-            let inspector = unsafe { inspector.cast::<UnitInspector>() };
-            if let Some(person) = person_index_convert(inspector.m_person()) { inspector.set_m_person(person); }
-        }
-        MapInspectorKind::BattleTalk | MapInspectorKind::BattleAfter | MapInspectorKind::BattleBefore | MapInspectorKind::Talk => {
-            let inspector = unsafe { inspector.cast::<EachInspector>() };
-            if let Some(person) = person_index_convert(inspector.m_from_person()) { inspector.set_m_from_person(person); }
-            if let Some(person) = person_index_convert(inspector.m_to_person()) { inspector.set_m_to_person(person); }
-        }
-        MapInspectorKind::UnitCommandInterrupt => {
-            let inspector = unsafe { inspector.cast::<InterruptInspector>() };
-            if let Some(person) = person_index_convert(inspector.m_person()) { inspector.set_m_person(person); }
-        }
-        MapInspectorKind::Escape | MapInspectorKind::Breakdown => {
-            let inspector = unsafe { inspector.cast::<PokeInspector>() };
-            if let Some(person) = person_index_convert(inspector.m_person()) { inspector.set_m_person(person); }
-        }
-        _ => {}
+    if let Some(inspector) = inspector.try_cast::<EachInspector>() {
+        if let Some(person) = person_index_convert(inspector.m_from_person()) { inspector.set_m_from_person(person); }
+        if let Some(person) = person_index_convert(inspector.m_to_person()) { inspector.set_m_to_person(person); }
     }
-
-}
-pub enum MapInspectorKind {
-    None = 0,
-    Turn = 1,   //TurnCommon
-    TurnAfter = 2,  //TurnCommon
-    TurnEnd = 3,    //TurnCommon
-    Area = 4,   //Area
-    Tbox = 5,   //Poke
-    Door = 6,   //Poke
-    Torch = 7,  //Poke
-    Visit = 8,  //Poke
-    Escape = 9, //Poke
-    Destroy = 10,   //Poke
-    Breakdown = 11, //Poke
-    BreakdownEnemy = 12,    //Poke
-    Waypoint = 13,  //Poke
-    Command = 14,   //Poke
-    Die = 15,   //Unit
-    ReviveBefore = 16,  //Unit
-    ReviveAfter = 17,   //Unit
-    Fixed = 18, //Unit
-    Talk = 19,  //Each
-    BattleBefore = 20,  //Each
-    BattleTalk = 21,    //Each
-    BattleAfter = 22,   //Each
-    Pickup = 23,    //Person
-    TargetSelect = 24,  //Person
-    UnitCommandPrepare = 25,    //Person
-    UnitCommandInterrupt = 26,  //Interrupt
-    EngageBefore = 27,  //Person
-    EngageAfter = 28,   //Person
-    Cannon = 29,    //Cannon
-    HelpSpot = 30,  //Poke
-}
-impl MapInspectorKind {
-    pub fn from(i: MapInspector_Kind) -> Self {
-        let i = i.value;
-        match i {
-            1 => MapInspectorKind::Turn,
-            2 => MapInspectorKind::TurnAfter,
-            3 => MapInspectorKind::TurnEnd,
-            4 => MapInspectorKind::Area,
-            5 => MapInspectorKind::Tbox,
-            6 => MapInspectorKind::Door,
-            7 => MapInspectorKind::Torch,
-            8 => MapInspectorKind::Visit,
-            9 => MapInspectorKind::Escape,
-            10 => MapInspectorKind::Destroy,
-            11 => MapInspectorKind::Breakdown,
-            12 => Self::BreakdownEnemy,
-            13 => Self::Waypoint,
-            14 => Self::Command,
-            15 => Self::Die,
-            16 => Self::ReviveBefore,
-            17 => Self::ReviveAfter,
-            18 => Self::Fixed,
-            19 => Self::Talk,
-            20 => Self::BattleBefore,
-            21 => Self::BattleTalk,
-            22 => Self::BattleAfter,
-            23 => Self::Pickup,
-            24 => Self::TargetSelect,
-            25 => Self::UnitCommandPrepare,
-            26 => Self::UnitCommandInterrupt,
-            27 => Self::EngageBefore,
-            28 => Self::EngageAfter,
-            29 => Self::Cannon,
-            30 => Self::HelpSpot,
-            _ => Self::None,
-        }
+    else if let Some(inspector) = inspector.try_cast::<PokeInspector>() {
+        if let Some(person) = person_index_convert(inspector.m_person()) { inspector.set_m_person(person); }
+    }
+    else if let Some(inspector) = inspector.try_cast::<PersonInspector>() {
+        if let Some(person) = person_index_convert(inspector.m_person()) { inspector.set_m_person(person); }
+    }
+    else if let Some(inspector) = inspector.try_cast::<UnitInspector>() {
+        if let Some(person) = person_index_convert(inspector.m_person()) { inspector.set_m_person(person); }
+    }
+    else if let Some(inspector) = inspector.try_cast::<InterruptInspector>() {
+        if let Some(person) = person_index_convert(inspector.m_person()) { inspector.set_m_person(person); }
     }
 }
-
+fn person_in_inspector(inspector: MapInspector, person: i32) -> bool {
+    inspector.try_cast::<EachInspector>().map(|i| person == i.m_from_person() || person == i.m_to_person())
+        .or_else(|| inspector.try_cast::<PokeInspector>().map(|i| person == i.m_person()))
+        .or_else(|| inspector.try_cast::<UnitInspector>().map(|i| person == i.m_person()))
+        .or_else(|| inspector.try_cast::<PersonInspector>().map(|i| person == i.m_person()))
+        .or_else(|| inspector.try_cast::<InterruptInspector>().map(|i| person == i.m_person()))
+        .unwrap_or(false)
+}
 pub fn turn_common_inspector_is_eanble(this: MapInspector, turn: i32, current_force: i32, _optional_method: OptionalMethod) -> bool {
     let min = unity::field_get_value_at_offset::<i32>(this, 0x30);
     let max = unity::field_get_value_at_offset::<i32>(this, 0x34);
