@@ -7,7 +7,7 @@ use engage::{app::{
     UnitPool, BackgroundManager,
     GameMessage, GameSound, Mess, Proc,
     ProcBoolMethod, ProcVoidMethod, ProcDesc,
-}, ProcBoolMethodExt, ProcVoidMethodExt, TitleBar, system::IDelegate, GameVariableManager};
+}, ProcBoolMethodExt, ProcVoidMethodExt, TitleBar, system::IDelegate};
 use crate::dvc::PersonPool;
 use super::*;
 
@@ -60,9 +60,8 @@ impl UnitRecruitMenuItem {
     pub fn build_attribute(self) -> BasicMenuItem_Attribute {
         let mut count = 0;
         let playable_count = PersonPool::get().playable.len();
-        let start = if GameVariableManager::get_number("G_拠点_裏武器イベント") >= 2 { 36 } else { 41 };
         if playable_count > 41 {
-            for i in start..playable_count {
+            for i in 41..playable_count {
                 if let Some(replacement) = PersonPool::get_replacement(i as i32, false, false){
                     if UnitPool::get_from_person(replacement, false).is_null() { count += 1; }
                 }
@@ -116,10 +115,9 @@ fn create_menu(this: ShopUnitSelectRoot, proc: impl Into<ProcInst>) {
     let select = ShopUnitSelectMenu_SelectEventHandler::new(this.into(), ShopUnitSelectRoot::on_select_menu_item_method_info().into());
     let menu = ShopUnitSelectMenu::instantiate().unwrap();
     let decided = ShopUnitSelectMenu_DecideEventHandler::new(this.into(), ShopUnitSelectRoot::on_decide_menu_item_method_info().into());
-    let start = if GameVariableManager::get_number("G_拠点_裏武器イベント") >= 2 { 36 } else { 41 };
     let playable_count = PersonPool::get().playable.len();
     let mut count = 0;
-    for i in start..playable_count {
+    for i in 41..playable_count {
         if let Some(replacement) = PersonPool::get_replacement(i as i32, false, false){
             if UnitPool::get_from_person(replacement, false).is_null() {
                 let unit = Force::get(Force_Type::empty()).m_head();
