@@ -1,5 +1,5 @@
 use super::*;
-pub use engage::app::{godunit::*, unitai::*, Gender, unitpool::*, godpool::*, unitedit::*, };
+pub use engage::app::{godunit::*, unitai::*, Gender, godpool::*, unitedit::*, };
 use engage::{
     app::{
         Random_2, AIValue_Order, GodGrowthData,
@@ -12,6 +12,7 @@ use engage::{
     Mess,
 };
 use engage::app::AIValue;
+use outfit_core::Randomizer;
 
 pub mod ai;
 pub mod item;
@@ -41,7 +42,7 @@ pub fn unit_create_impl_2_hook(this: Unit, method_info: OptionalMethod) {
     let person = this.get_person();
     if person.get_bmap_size() > 1 { return; }
     set_unit_lil(this, this.get_level(), this.get_internal_level());
-    let leader = !this.m_private_skill().find("SID_リーダー").is_null();
+    let leader = this.has_skill(SkillData::s_leader_skill());
     let mut ai_change = false;
     if PersonPool::is_playable(person) { adjust_player_unit(this); }
     else {
@@ -54,15 +55,34 @@ pub fn unit_create_impl_2_hook(this: Unit, method_info: OptionalMethod) {
         }
         if !custom_emblem_paralogue_unit(this, true) {
             if DVCFlags::RandomEnable.get_value() { ai_change = adjust_enemy_unit(this, leader); }
-            else {
-                try_change_unit_tier_for_scale(this);
-            }
+            else { try_change_unit_tier_for_scale(this); }
         }
     }
     ai::adjust_person_unit_ai(this);
     if ai_change { ai::adjust_unitai(this); }
     autolevel::try_autoscale_unit(this);
     post_unit_creation_adjustment(this);
+}
+pub fn add_enemy_unit_appearance(this: Unit, p: PersonData) -> (bool, bool) {
+    let job_flag = this.get_job().get_flag().m_value();
+    let restrict = if job_flag & 4 != 0 { Some(Gender::female())} else if job_flag & 16 != 0 { Some(Gender::male()) } else { None };
+    if gender_restrict(restrict, p) && !is_lueur(p){
+        let dead = to_opt(UnitPool::get_from_person(p, false)).is_some_and(|v| v.is_dead());
+        if dead {
+            let edit = this.m_edit();
+            edit.set_m_gender(p.get_dress_gender());
+            edit.set_m_name(Mess::get(p.get_name()));
+            this.set_fortune_target(p);
+            this.add_private_skill_2(SkillData::s_morph_skill());
+        }
+        else {
+            this.m_private_skill().clear();
+            this.add_private_skill("SID_立往生");  // Dies but stands
+            this.set_person(p);
+        }
+        (true, !dead)
+    }
+    else { (false, false) }
 }
 pub fn set_unit_lil(unit: Unit, lvl: i32, il: i32) {
     unity::field_set_value_at_offset(unit, 0x94, lvl as i8);
@@ -177,7 +197,7 @@ pub fn adjust_enemy_unit(this: Unit, leader: bool) -> bool {
             }
         }
         if ((this.get_person().get_asset_force().value == 0 && DVCVariable::ClassMode.get_value() == 1) || enemy_rate_check(DVCVariable::EnemyJobGauge.get_value(), leader)) && !this.get_person().get_jid().is_null() {
-            adjust_items |= job::unit_reclass(this, ReclassType::Enemy); 
+            adjust_items |= job::unit_reclass(this, ReclassType::Enemy);
         }
         else { try_change_unit_tier_for_scale(this); }
         if enemy_rate_check(DVCVariable::EnemySkillGauge.get_value(), leader){
@@ -211,10 +231,6 @@ pub fn adjust_enemy_unit(this: Unit, leader: bool) -> bool {
 }
 pub fn post_unit_creation_adjustment(unit: Unit) {
     let hash = unit.get_person().hash();
-    if PersonPool::is_playable(unit.get_person()) && DVCVariables::is_random_map() && DVCVariables::is_main_chapter_complete(4) {
-        let completed = DVCVariables::chapter_number_complete(false) * 150 + 300;
-        unit.set_skill_point(completed);
-    }
     match hash {
         479136587 => { add_item_no_dup_by_iid(unit, "IID_レスト"); }   // E001 Nil Restore
         1425493619 => { // E005 Elixir
@@ -328,11 +344,15 @@ pub fn post_unit_creation_adjustment(unit: Unit) {
         GrowthData::set_starting_class(unit);
         GrowthData::adaptive_grow(unit.get_person());
     }
+    if PersonPool::is_playable(unit.get_person()) && DVCVariables::is_random_map() && DVCVariables::is_main_chapter_complete(4) {
+        let completed = DVCVariables::chapter_number_complete(false) * 150 + 300;
+        unit.set_skill_point(completed);
+    }
     unit.item_equip();
 }
 pub fn enemy_check_soar(unit: Unit, dispos: bool){
     let (x, z) = if dispos { (unit.get_dispos_x(), unit.get_dispos_z()) } else { (unit.get_x(), unit.get_z()) };
-    if !Map::can_enter_terrain(unit, x, z) {
+    if !Map::can_enter_terrain(unit, x, z) {    // Adding Soar
         unit.add_private_skill_2(SkillData::get("SID_天駆_飛行".into()));
         unit.set_base_capability(10, -3);
     }

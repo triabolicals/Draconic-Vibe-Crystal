@@ -72,7 +72,7 @@ extern "C" fn map_sequence_setup_chapter(map_sequence: MapSequence, _: OptionalM
         if GameVariableManager::get_bool(chapter.get_cleared_flag_name()) { user_data.m_status().set_m_value(status|0x3000); }
         else { user_data.m_status().set_m_value(status|0x1000); }
         if !resume {
-            dvc::randomizer::map::setup_for_fx();
+            randomizer::map::setup_for_fx();
             let map_grow_mode = MapSequence::get_grow_mode(user_data.get_grow_mode());
             if map_grow_mode != user_data.get_grow_mode() { user_data.set_grow_mode(map_grow_mode); }
         }
@@ -80,7 +80,7 @@ extern "C" fn map_sequence_setup_chapter(map_sequence: MapSequence, _: OptionalM
     else { map_sequence.setup_chapter(); }
     GameVariableManager::set_bool("禁止_経験値", false);
     EmblemPool::setup_enemy_dummies();
-    dvc::randomizer::bgm::assign_random_bgm();
+    randomizer::bgm::assign_random_bgm();
     if !chapter.is_null() {
         let mess = chapter.get_mess();
         if !mess.is_null() { mess::edit_msgfile_for_chapter(mess); }
@@ -104,8 +104,8 @@ pub extern "C" fn map_sequence_dispos_event(this: MapSequence, _method_info: Opt
     this.dispos_event();
     if DVCVariable::UnitDeployment.get_value() == 4 && !DVCFlags::RandomDeploySpot.get_value() { dvc::deployment::load_extra_deployment_slots(); }
     if DVCFlags::RandomDeploySpot.get_value() { dvc::deployment::shuffle_deployment(); }
-    dvc::randomizer::map::fow::init_fog();
-    dvc::randomizer::map::dispos::change_map_dispos();
+    randomizer::map::fow::init_fog();
+    randomizer::map::dispos::change_map_dispos();
     let emblem = DVCVariable::EmblemDeployment.get_value();
     let resume = this.get_is_resume();
     if !resume {
@@ -114,7 +114,7 @@ pub extern "C" fn map_sequence_dispos_event(this: MapSequence, _method_info: Opt
     else {
         if emblem == 3 { for_each_unit(25u32, |unit| unit.clear_god_unit()); }
     }
-    dvc::randomizer::map::terrain::adjust_miasma_tiles();
+    randomizer::map::terrain::adjust_miasma_tiles();
 }
 
 extern "C" fn map_sequence_dispos_unit(proc: MapSequence, _method_info: OptionalMethod) {
@@ -153,7 +153,30 @@ extern "C" fn map_sequence_map_opening(proc: MapSequence, _optional_method: Opti
     Force::get(Force_Type::enemy()).iter().for_each(|unit| { dvc::unit::enemy_check_soar(unit, true); });
     if !proc.get_is_resume() {
         if DVCFlags::RandomDeploySpot.get_value() { move_units_to_dispos_location(); }
-        dvc::randomizer::map::terrain::randomized_emblem_power_spots();
+        randomizer::map::terrain::randomized_emblem_power_spots();
+        let rng = Random_2::get_system();
+        if DVCVariables::chapter_number_complete(false) > 4 && rng.get_value_2(2) == 0 {
+            // Replace some enemy units with custom units recruitment slots or set appearance to a dead unit
+            let mut app_units = dvc::unit::util::get_enemy_unit_appearance_list();
+            if !app_units.is_empty() {
+                let mut enemies: Vec<_> = Force::get(Force_Type::enemy()).iter()
+                    .filter(|unit|
+                        !unit.has_skill(SkillData::s_leader_skill()) &&
+                        unit.get_person().get_gender().value != 0 &&
+                        PersonPool::get_appearance_index(unit.get_person()).is_none() && !dvc::script::inspectors::person_is_inspected(unit.get_person()) &&
+                            !MONSTER_CLASS.contains(&unit.get_job().hash())
+                    )
+                    .collect();
+                
+                while let Some((unit, person)) = enemies.get_remove(rng).zip(app_units.get_remove(rng)){
+                    let (changed, replaced) = dvc::unit::add_enemy_unit_appearance(unit, person);
+                    if changed {
+                        unit.reload_actor();
+                        if replaced { break; }
+                    }
+                }
+            }
+        }
     }
 }
 extern "C" fn map_sequence_turn_effect(this: MapSequence, _method_info: OptionalMethod) {
@@ -161,7 +184,7 @@ extern "C" fn map_sequence_turn_effect(this: MapSequence, _method_info: Optional
         let map_sit = MapSituation::get_instance();
         let force = map_sit.get_current_force_type();
         TelopManager::create_phase_change(this, force, map_sit.m_turn(), map_sit.get_win_rule_limit_turn());
-        dvc::randomizer::bgm::update_bgm_for_force(this, true);
+        randomizer::bgm::update_bgm_for_force(this, true);
     }
     else { this.turn_effect(); }
 }
@@ -204,14 +227,12 @@ extern "C" fn map_sequence_map_begins(proc: MapSequence, _optional_method: Optio
     }
     if DVCVariables::get_chapter_index() == 22 {
         if let Some(unit) = PersonPool::get_replacement_unit(32, false) {
-            if unit.get_force_type().value == 2 {
-                unit.transfer(Force_Type::player(), true);
-            }
+            if unit.get_force_type().value == 2 { unit.transfer(Force_Type::player(), true); }
         }
         dvc::script::change_g_pid_lueur();
     }
     Force::get(Force_Type::enemy()).iter().for_each(|unit| { dvc::unit::enemy_check_soar(unit, false); });
-    dvc::randomizer::bgm::set_random_bgm();
+    randomizer::bgm::set_random_bgm();
     proc.map_begin();
 }
 

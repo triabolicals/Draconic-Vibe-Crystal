@@ -128,7 +128,7 @@ impl PersonPool {
     }
     pub fn get_replacement(index: i32, reverse: bool, must_replace: bool) -> Option<PersonData> {
         if must_replace {
-            if !Self::get_replacement_index(index, reverse).is_some_and(|i| i != index) { return None; }
+            if Self::get_replacement_index(index, reverse).is_none_or(|i| i == index) { return None; }
         }
         Self::get().playable.get(index as usize).and_then(|v| v.get_replacement(reverse))
     }

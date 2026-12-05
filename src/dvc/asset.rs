@@ -122,14 +122,10 @@ pub fn asset_table_result_setup_hook(
     method_info: OptionalMethod) -> AssetTable_Result
 {
     if unit.is_null() || unit.get_person().is_null() {
-        println!("AssetTable.Result$$Setup No Unit/Person [Mode: {}]", mode);
         let result: AssetTable_Result = call_original!(this, mode, unit, equipped, conditions, method_info);
         result.commit(AssetTable_Modes{value: mode % 10});
         result.replace(AssetTable_Modes{value: mode % 10});
         return result;
-    }
-    else {
-        println!("AssetTable.Result$$Setup for {} [Mode: {}]", unit.get_name(), mode);
     }
     if let Some(app) = DVC::get().hero_appearance {
         if DVCVariables::get_sequence() == 4 {
@@ -157,6 +153,14 @@ pub fn asset_table_result_setup_hook(
         return result;
     }
     let result: AssetTable_Result = call_original!(this, if mode == 3 { 1 } else { mode }, unit, equipped, conditions, method_info);
+    if unit.get_force_mask() & 2 != 0 {
+        let target = unit.get_fortune_target();
+        if !target.is_null() {
+            AssetFlags::set_person_conditions(target, true);
+            let is_dead = to_opt(UnitPool::get_from_person(target, false)).is_some_and(|v| v.is_dead());
+            AssetFlags::set_condition_key("AID_異形兵", is_dead);
+        }
+    }
     let conditions = dress::commit_for_unit_dress(result, if mode == 3 { 1 } else { mode }, unit, equipped, conditions);
     if mode == 3 { gmapunit::edit_result_for_gmap(result); }
     else if conditions.flags.contains(AssetFlags::Engaging) {
@@ -207,7 +211,6 @@ pub fn asset_table_result_setup_hook(
     if !equipped.is_null() && mode == 2 {  // weapon asset
         weapon::edit_asset_weapon(result, equipped);
     }
-    //if mode != 2 { print_asset_table_result(result, mode); }
     result
 }
 
@@ -283,7 +286,6 @@ pub(crate) fn random_body_scale(result: AssetTable_Result, hash: Option<i32>, _i
 }
 pub fn print_asset_table_result(result: AssetTable_Result, mode: i32) {
     if !DVC::get().print_events { return; }
-    // #[cfg(feature="debug")] {
         let jid = utils::il2str(result.get_jid()).map(|v| engage::app::Mess::get_game_data_name(v).to_rust_string()).unwrap_or("---".to_string());
         if let Some(pid) = utils::il2str(result.get_pid()) { println!("Asset Table Result PID: {} / {} [Mode: {}]", engage::app::Mess::get_game_data_name(pid), jid, mode); }
         if let Some(ride) = utils::il2str(result.get_ride_model()) { println!("Ride Model: {}", ride); }
@@ -327,5 +329,4 @@ pub fn print_asset_table_result(result: AssetTable_Result, mode: i32) {
         let mut anims = String::new();
         result.get_body_anims().iter().for_each(|v| { if !anims.is_empty() { anims += "/"; }anims += v.to_rust_string().as_str(); });
         println!("Anim: {}", anims);
-   // }
 }
