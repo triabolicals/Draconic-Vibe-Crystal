@@ -6,17 +6,14 @@ use crate::{utils::to_opt, dvc::unit::for_each_unit};
 pub fn god_bond_holder_get(this: GodBondHolder, unit: Unit, method_info: OptionalMethod) -> GodBond {
     if unit.is_null() || this.is_null() || this.m_data().get_force_type().value == 1 || unit.get_force_type().value == 1 { call_original!(this, unit, method_info) }
     else {
-        if DVCVariables::is_random_map() || DVCVariable::Continuous.get_value() == 1 {
+        let use_hero = PersonPool::get_person_index(unit.get_person().hash()).is_some_and(|v| v >= 41)
+            || DVCVariables::is_random_map() || DVCFlags::SharedBonds.get_value();
+        if use_hero {
             let god_bond = call_original!(this, UnitPool::get_hero(false), method_info);
             if !god_bond.is_null() { unit.inherit_aptitude_2(god_bond); }
             god_bond
         }
-        else if PersonPool::get_person_index(unit.get_person().hash()).is_some_and(|v| v < 41) { call_original!(this, unit, method_info) }
-        else {
-            let god_bond = call_original!(this, UnitPool::get_hero(false), method_info);
-            if !god_bond.is_null() { unit.inherit_aptitude_2(god_bond); }
-            god_bond
-        }
+        else { call_original!(this, unit, method_info) }
     }
 }
 pub fn update_lueur_bonds() {

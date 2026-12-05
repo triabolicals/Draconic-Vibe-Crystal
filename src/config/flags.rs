@@ -52,6 +52,7 @@ pub enum DVCFlags {
     WeaponSkill = 45,
     ExerciseStat = 46,
     DisableCustomEmblemRecruit = 47,
+    SharedBonds = 48,
     PlayerAppearance = 50,
     CustomUnits = 51,
     OnlyRecruitmentSetting = 52,
@@ -120,6 +121,7 @@ impl DVCFlags {
             45 => Some(Self::WeaponSkill),
             46 => Some(Self::ExerciseStat),
             47 => Some(Self::DisableCustomEmblemRecruit),
+            48 => Some(Self::SharedBonds),
             50 => Some(Self::PlayerAppearance),
             51 => Some(Self::CustomUnits),
             52 => Some(Self::OnlyRecruitmentSetting),
@@ -137,6 +139,7 @@ impl DVCFlags {
             match self {
                 Self::Ironman => false,
                 Self::RandomDeploySpot|Self::Autolevel => sequence != 2 && sequence != 3,
+                Self::SharedBonds => !DVCVariables::is_random_map(),
                 _ => { true }
             }
         }

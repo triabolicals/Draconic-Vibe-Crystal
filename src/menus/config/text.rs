@@ -172,7 +172,6 @@ impl DVCConfigText {
         match kind {
             DVCMenuItemKind::Job(job) => {
                 let command_index = item.value();
-                println!("Value: {}", command_index);
                 let mut help =
                     if job == DVCJobItem::UnitJob {
                         if DVCVariables::is_main_menu() { "Assign class lines." } else { "View assigned class lines." }
@@ -339,23 +338,6 @@ impl DVCConfigText {
         let mut version_str = String::new();
         version_str += VERSION;
         engage::TitleBar::open_header(draconic_vibe_name(), VERSION, "");
-        /*
-        if let Some(key_help) = TitleBar::get_instance().current_title.as_ref().map(|v| v.key_help) {
-            key_help.help_object[10].set_active(false);
-            key_help.help_object[11].set_active(false);
-        }
-        match kind {
-            DVCMenu::CustomUnitOrder2|DVCMenu::CustomUnitOrder|DVCMenu::CustomEmblemOrder => {
-                if let Some(key_help) = TitleBar::get_instance().current_title.as_ref().map(|v| v.key_help) {
-                    key_help.help_object[10].set_active(true);
-                    key_help.help_object[11].set_active(true);
-                    key_help.set_text(&key_help.help_object[10], "Randomize".into());
-                    key_help.set_text(&key_help.help_object[11], "Original".into());
-                }
-            }
-            _ => {}
-        }
-         */
     }
 }
 pub fn draconic_vibe_name() -> &'static str {

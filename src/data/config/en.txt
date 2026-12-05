@@ -145,7 +145,7 @@ Support Randomization|Support characters will be casted in random scenes.|rn
 Additional Weapon Effects|Non-Engaged weapons gains one additional random effect.
 Exercise Stat Boosts|Randomizes stat boost with a 25% chance for second boost.|rn
 Disable Extra Emblem Recruitment|Somniel recruitment of extra emblems from mods.|of
-F48
+Shared Bonds|Units will use the hero's emblem bonds.|of
 F49
 Random Player Appearance|Sets all playable units to use their random appearance.|of
 Custom Units|Custom units included in random recruitment order.|ie
