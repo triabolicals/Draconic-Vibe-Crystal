@@ -24,7 +24,7 @@ use crate::{
 };
 
 pub fn hub_sequence_desc_edit(proc: ProcInst) {
-    dvc::randomizer::godbond::update_lueur_bonds();
+    randomizer::godbond::update_lueur_bonds();
     ReplacementMessData::randomize_hub_data(false);
     let descs = proc.m_descs();
     if let Some(proc) = proc.try_cast::<HubSequence>() { 
@@ -46,7 +46,7 @@ pub fn hub_cooking_sequence_edit(proc: ProcInst) {
 }
 extern "C" fn hub_prepare_event(hub: HubSequence, _: OptionalMethod) {
     hub.prepare_event();
-    dvc::randomizer::hub::hub_item_randomization();
+    randomizer::hub::hub_item_randomization();
 }
 extern "C" fn load_hub_script(hub: HubSequence, _: OptionalMethod) {
     hub.load_script();

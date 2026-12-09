@@ -138,19 +138,6 @@ impl PresetMaterialData {
     }
 }
 fn emblem_material_edit_all(go: List_1<Material>, dark: bool, hair: bool, hero: bool) {
-    /*
-    go.get_components_in_children_3::<SkinnedMeshRenderer>(true).iter()
-        .flat_map(|r| r.get_materials().iter().chain(r.get_shared_materials().iter()))
-        .for_each(|m| {
-            emblem_material_edit(m, dark && !hero, hair);
-            if hero {
-                let name = m.get_name().to_rust_string();
-                if name.starts_with("MtHair") && !name.contains("Brow") {
-                    PresetMaterialData::apply_material_preset(PresetMaterialKind::EmblemHair, m);
-                }
-            }
-        });
-     */
     go.iter().for_each(|m| {
        emblem_material_edit(m, dark && !hero, hair);
         if hero {
@@ -161,11 +148,10 @@ fn emblem_material_edit_all(go: List_1<Material>, dark: bool, hair: bool, hero: 
         }
     });
 }
-fn set_color(c1: &mut Color, r: f32, g: f32, b: f32) { c1.r = r;c1.g = g;c1.b = b; }
+fn set_color(c1: &mut Color, r: f32, g: f32, b: f32) { c1.r = r; c1.g = g; c1.b = b; }
 
 #[unity::hook("Combat", "CharacterAppearance", "ModifyColors")]
 pub fn modify_colors(this: CharacterAppearance, go: GameObject, _method_info: OptionalMethod) {
-    //get_head_hair_colors(go);
     let hash = unity::field_get_value_at_offset::<i32>(this, 0xd4);
     if hash == 0 {
         call_original!(this, go, None);
@@ -179,14 +165,9 @@ pub fn modify_colors(this: CharacterAppearance, go: GameObject, _method_info: Op
         this.set_hair_color(hair);
         this.set_grad_color(grad);
     }
-    // get_eyes_colors(this, go);
     call_original!(this, go, None);
     UnitAssetMenuData::get().preview.update = 0;
     let instanced_materials = this.m_instanced_materials();
-    // if DVCConfig::get().debug {
-        // println!("Instance Materials");
-        // instanced_materials.iter().for_each(|m| { println!(" Material: {}", m.get_name()); });
-   //  }
     if let Some(god) = to_opt(GodData::try_get_from_hash(hash)){
         let m022 = DVCVariables::get_chapter_index() == 22;
         let dark = EmblemPool::is_enemy_dark(god) || to_opt(GodPool::try_get_2(god, true)).is_some_and(|v| v.get_is_darkness() || (v.m_is_escaping() && m022));
@@ -213,20 +194,11 @@ pub fn modify_colors(this: CharacterAppearance, go: GameObject, _method_info: Op
             }
         }
     }
-    if PersonPool::DIVINE_LUEUR.contains(&hash) {
-        /*
-        ["MtEye2", "MtEye", "MtHair2", "MtHair"].iter()
-            .flat_map(|material_name|get_material_from_object(go, material_name))
-            .for_each(|material|{ divine_color(material); });
-
-         */
-        instanced_materials.iter().for_each(|m| { divine_color(m); })
-    }
+    if PersonPool::DIVINE_LUEUR.contains(&hash) { instanced_materials.iter().for_each(|m| { divine_color(m); })}
     if AppearanceManager::RED_EYES.contains(&hash) {
         if let Some(m) = get_material_from_object(go, "MtEye") { evil_color(m, false, true); }
     }
     apply_colors_2(this, go);
-    // apply_preview_head_hair_color(this, go);
 }
 
 #[skyline::hook(offset=0x2b011f0)]
@@ -247,14 +219,6 @@ pub fn combat_character_play_facial(this: Character, state_hash: i32, transition
         if AppearanceManager::BLACK.contains(&hash){
             return call_original!(this, 16779677, transition, optional_method);
         }
-        /*
-        if let Some(pos) = BLACK.iter().position(|h| *h == hash) {
-            let mut changed = false;
-            let lr = DVCVariables::get_dvc_recruitment_index(0);
-            // changed = (pos == 4 && lr != 0 && lr != 32) || (pos != 4 && DVCVariables::get_dvc_recruitment_index(32) != 32);
-        }
-
-         */
     }
     call_original!(this, state_hash, transition, optional_method);
 }

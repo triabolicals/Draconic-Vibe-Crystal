@@ -29,7 +29,6 @@ pub fn map_sequence_desc_edit(proc: ProcInst) {
         descs.set(45, Proc::call_2(ProcVoidMethod::from_fn(proc, map_sequence_map_opening).unwrap()));
         descs.set(81, Proc::call_2(ProcVoidMethod::from_fn(proc, map_sequence_map_begins).unwrap()));
         descs.set(98, Proc::call_2(ProcVoidMethod::from_fn(proc, map_sequence_turn_effect).unwrap()));
-        // 204 TryEnding
         descs.set(207, Proc::call_2(ProcVoidMethod::from_fn(proc, map_sequence_unload_script).unwrap()));
         descs.set(209, Proc::call_2(ProcVoidMethod::from_fn(proc, try_restart_map_result).unwrap()));
     }
@@ -155,7 +154,7 @@ extern "C" fn map_sequence_map_opening(proc: MapSequence, _optional_method: Opti
         if DVCFlags::RandomDeploySpot.get_value() { move_units_to_dispos_location(); }
         randomizer::map::terrain::randomized_emblem_power_spots();
         let rng = Random_2::get_system();
-        if DVCVariables::chapter_number_complete(false) > 4 && rng.get_value_2(2) == 0 {
+        if DVCVariables::chapter_number_complete(false) > 4 && rng.get_value_2(3) == 0 {
             // Replace some enemy units with custom units recruitment slots or set appearance to a dead unit
             let mut app_units = dvc::unit::util::get_enemy_unit_appearance_list();
             if !app_units.is_empty() {
