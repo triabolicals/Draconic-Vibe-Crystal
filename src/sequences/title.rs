@@ -10,7 +10,6 @@ pub fn title_sequence_event_jump(label: i32) {
     UnitAssetMenuData::get().is_loaded = false;
     UnitAssetMenuData::get().data.clear();
     if label == 0 {
-        DVC::get().enabled = false;
         if !UnitAssetMenuData::get().init {
             outfit_core::install_outfit_plugin(true);
             Patch::in_text(0x01bb272c).nop().unwrap();
@@ -29,5 +28,4 @@ pub fn title_sequence_event_jump(label: i32) {
 fn game_user_data_on_deserialize(this: GameUserData, stream: Stream_2, version: i32, _: OptionalMethod){
     unsafe { GameUserData::on_deserialize(this, stream, version) };
     outfit_core::deserialize_outfit_data(stream, version);
-    PersonPool::setup_reliance_data();
 }

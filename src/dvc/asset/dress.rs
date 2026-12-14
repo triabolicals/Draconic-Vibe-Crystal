@@ -1,53 +1,7 @@
 use unity::system::string::IIl2CppStringMethods;
 use engage::app::UnitUtil;
-use crate::dvc::asset::{engage_attack::EngageAttackType, transform::is_dragonstone};
+use crate::dvc::asset::{transform::is_dragonstone};
 use super::*;
-fn tiki_engage(result: AssetTable_Result, condition_unit: Unit, mode: i32, equipped: ItemData, condition: &mut AssetConditions) -> bool {
-    if transform::is_tiki_engage(condition_unit) {
-        AssetFlags::remove_unit_accessories(condition_unit);
-        let engage_atk = EngageAttackType::from_unit(condition_unit);
-        if DVCFlags::EngageWeapons.get_value() || condition.flags.contains(AssetFlags::Vision) ||
-            ( condition.flags.contains(AssetFlags::EngageAttack) && engage_atk != EngageAttackType::TikiDragon)
-        {
-            condition.remove_god_eid_conditions();
-            AssetFlags::set_condition_key("EID_チキ", false);
-            AssetFlags::set_condition_key("チキ", false);
-            AssetFlags::set_condition_key("PID_G001_チキ", true);
-            AssetFlags::set_condition_key("AID_Person_チキ", true);
-            result.commit_2(AssetTable_Modes{value: mode}, condition_unit.get_person(), condition_unit.get_job(), equipped);
-            if DVCFlags::GodNames.get_value() {
-                if let Some(appear) = AppearanceManager::get_appearance_emblem_2(13, false) {
-                    let db = get_outfit_data();
-                    appear.apply_appearance(result, mode, false, None, &db.hashes, true);
-                }
-            }
-            if condition.flags.contains(AssetFlags::Vision) {
-                if condition.mode == 1 { result.set_body_anim("UAS_Enb0AF"); }
-                else {
-                    let body_anims = result.get_body_anims();
-                    body_anims.clear();
-                    body_anims.add("Com0AF-No1_c000_N".into());
-                    body_anims.add("Com0AF-Sw1_c000_N".into());
-                    body_anims.add("Enb0AF-Sw1_c000_N".into());
-                }
-            }
-            else if engage_atk != EngageAttackType::None { engage_atk.setup_engage_attack_result_unit(result, condition_unit, true, condition); }
-            else if is_dragonstone(equipped) && condition.flags.contains(AssetFlags::EngageAttack) && mode == 2 {
-                result.get_body_anims().add("End0AF-No2_c099_N".into());
-            }
-        }
-        else {
-            let mode1 = AssetTable_Modes{value: condition.mode};
-            result.commit_2(mode1, condition_unit.get_person(), condition_unit.get_job(), equipped);
-            result.commit(mode1);
-            result.replace(mode1);
-            condition.flags.set(AssetFlags::EngageTiki, true);
-        }
-        true
-    }
-    else { false }
-}
-
 fn mode_1_transformation(result: AssetTable_Result, condition_unit: Unit, equipped: ItemData, conditions: Array<Il2CppString>, flags: &mut AssetConditions) {
     if condition_unit.get_job().get_jid().contains("_チキ") || (condition_unit.is_engaging_2() && flags.engaged.as_ref().is_some_and(|v| v.contains("チキ"))){
         result.setup_4(AssetTable_Modes::onmap(), PersonData::get("PID_G001_チキ_竜化".into()), conditions);
@@ -141,7 +95,6 @@ pub fn commit_for_unit_dress(
         }
         return conditionss;
     }
-    AppearanceManager::swap_asset_condition_enemy_player_unit(condition_unit, &mut conditionss);
     if condition_unit.get_job().hash() == LUEUR_CLASS[2] { AssetFlags::set_condition_key(condition_unit.get_job().get_jid(), false); }
     if tiki_engage(result, condition_unit, mode, equipped, &mut conditionss) {
         conditionss.flags.set(AssetFlags::EngageTiki, true);

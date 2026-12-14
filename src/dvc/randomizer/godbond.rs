@@ -16,20 +16,6 @@ pub fn god_bond_holder_get(this: GodBondHolder, unit: Unit, method_info: Optiona
         else { call_original!(this, unit, method_info) }
     }
 }
-pub fn update_lueur_bonds() {
-    if PersonPool::get_replacement_index(0, false).is_some_and(|v| v != 0 ){
-        if let Some(g_unit) = to_opt(GodPool::try_get("GID_リュール", false)){
-            for_each_unit(9u32, |unit|{
-                if let Some(bond) = to_opt(g_unit.get_bond(unit)) {
-                    if bond.m_level() < 20 {
-                        bond.set_m_level(20);
-                        unit.inherit_aptitude_2(bond);
-                    }
-                }
-            });
-        }
-    }
-}
 fn set_bond_levels(this: GodUnit) {
     if this.m_data().get_force_type().value != 0 { return; }
     let level = 

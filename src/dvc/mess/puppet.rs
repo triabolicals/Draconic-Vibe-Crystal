@@ -25,7 +25,6 @@ pub fn edit_all_pid_demo_mess_label(mess_label: &str) {
 pub fn edit_demo_mess_file(mess: Il2CppString){
     let (found, file) = Mess::s_event_cmd_file_dictionary().try_get_value(mess.into());
     if found && !file.is_null() {
-        #[cfg(feature = "debug")] println!("Editing: {} Puppet", mess);
         let entries = file.get_text_num();
         let mess_str = mess.to_rust_string();
         for i in 0..entries {

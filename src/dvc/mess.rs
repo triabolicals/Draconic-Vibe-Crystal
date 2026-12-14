@@ -5,7 +5,7 @@ use engage::{
 };
 use unity::{Array, Cast, Il2CppString, IntPtr, OptionalMethod};
 use crate::{
-    dvc::asset::AppearanceManager, dvc::talk::tag::TextReplacementKind,
+    dvc::talk::tag::TextReplacementKind,
     DVCFlags::GodNames, gamedata::EmblemPool, DVCVariables, gamedata::PersonPool
 };
 

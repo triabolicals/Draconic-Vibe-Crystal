@@ -13,10 +13,9 @@ use engage::{
 };
 use unity::{Cast, FromIlInstance, IntPtr, MethodInfo, OptionalMethod};
 use crate::{
-    DVCVariable,
     dvc::talk::tag::TalkTagTextReplace,
     enums::{EMBLEM_GIDS, PIDS, RING_PICTURE},
-    gamedata::{EmblemPool, PersonPool},
+    gamedata::{PersonPool},
     utils::{il2str, override_vtable},
 };
 use crate::dvc::talk::name::talk_tag_name;

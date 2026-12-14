@@ -12,8 +12,7 @@ use crate::{
         mess::{MESS_REPLACEMENT_DATA, swapdata::MessageList},
         talk::window::WindowReplacementType
     },
-    DVCVariables,
-    gamedata::{EmblemPool, PersonPool}
+    gamedata::{PersonPool}
 };
 use crate::enums::PIDS;
 
@@ -267,13 +266,6 @@ pub fn edit_msgfile_for_chapter(chapter_filename: Il2CppString) {
     let (_found, msg_file) = Mess::s_mess_file_dictionary().try_get_value(chapter_filename);
     if msg_file.is_null() { return; }
     ReplacementMessData::clear();
-    let chapter_index = DVCVariables::get_chapter_index();
-    let custom_emblem;
-    if chapter_index >= 32 && chapter_index < 45 {
-        custom_emblem = EmblemPool::get_emblem_by_paralogue_index(chapter_index)
-            .filter(|i| EmblemPool::get_replacement_god_3(*i, false).is_some_and(|g| EmblemPool::is_custom(g)));
-    }
-    else { custom_emblem = None; }
     let num = msg_file.get_text_num();
     let dictionary = Mess::s_mess_data_dictionary();
     let emblem_names = chapter_index < 27;

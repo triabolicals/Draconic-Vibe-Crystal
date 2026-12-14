@@ -1,6 +1,6 @@
 use super::*;
 use crate::{
-    gamedata::{EmblemPool, PersonPool},
+    gamedata::{PersonPool},
     utils::il2str
 };
 

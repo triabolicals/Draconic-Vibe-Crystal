@@ -12,7 +12,6 @@ use crate::{
         mess::{chapter::ReplacementMessData, copy_from_u16_ptr},
         talk::tag::TextReplacementKind
     },
-    gamedata::EmblemPool,
     utils::il2str,
     enums::RINGS,
     gamedata::PersonPool
@@ -214,7 +213,6 @@ pub struct MessageList {
     pub person_list: Vec<MessDataString>,
     pub emblem_list: Vec<MessDataString>,
     pub alias: Vec<MessDataString>,
-    pub rings: Vec<MessDataString>,
     pub emblem_alias: Vec<MessDataString>,
     pub gender: Vec<GenderConditionString>,
     pub hero_jobs: Vec<MessDataString>,
@@ -232,21 +230,6 @@ impl MessageList {
                 .map(|&gid| GodData::get(gid.into()))
                 .map(|gd| MessDataString::from(Mess::get(gd.get_mid())))
                 .collect();
-
-        let rings: Vec<MessDataString> =
-            EmblemPool::get_recruitment_gids().iter()
-                .map(|v| GodData::get(v.as_str().into()))
-                .map(|v| {
-                    let ring_name = v.get_ringname();
-                    let name =
-                        if v.get_ringname().is_null() {
-                            let engrave_word = v.get_engrave_word();
-                            if !engrave_word.is_null() { Mess::get(engrave_word).to_rust_string() }
-                            else { Mess::get(v.get_mid()).to_rust_string() }
-                        }
-                        else { Mess::get(ring_name).to_rust_string().trim_end_matches('.').to_string() };
-                    MessDataString::from_str(name.as_str())
-                }).collect();
 
         let mut emblem_alias = Vec::new();
         let mut alias: Vec<_> = MPIDS.iter().map(|m|{ MessDataString::from(Mess::get(m.replace("MPID_", "MPID_alias_"))) }).collect();
@@ -289,8 +272,6 @@ impl MessageList {
         replace_mess_char("MID_RULE_E", (&person_list, TextReplacementKind::UnitName), None, None);
         replace_mess_char("MID_RULE_S0", (&person_list, TextReplacementKind::UnitName), Some((&emblem_list, TextReplacementKind::RingParalogueSwap)), None);
         replace_mess_char("MID_RULE_G0", (&emblem_list, TextReplacementKind::EmblemNameNoSwap), None, None);
-        replace_mess_char("MTTID_Ring_", (&rings, TextReplacementKind::EmblemRing), None, None);
-        replace_mess_char("MID_TUT_NAVI_M022_GET_", (&rings, TextReplacementKind::EmblemRing), None, None);
         for i in 1..12 {
             let int_ptr = Mess::get_int_ptr(format!("MTID_Ring_{}", RINGS[i]));
             if !int_ptr.is_null() {
@@ -302,24 +283,9 @@ impl MessageList {
         }
         let list =
             Self {
-                person_list, alias, gender, emblem_list, emblem_alias, rings,
+                person_list, alias, gender, emblem_list, emblem_alias,
                 hero_jobs, item_kinds, honorifics: vec![], text,
             };
-        /*
-        include_str!("label_swap.txt").lines().flat_map(|l| crate::message::swap_command::TalkLine::new(l))
-            .for_each(|line|{
-                let ptr = Mess::get_int_ptr_mut(line.mid.as_str());
-                let mut s = copy_from_u16_ptr(ptr);
-                let original_len = s.len();
-                if original_len > 0 {
-                    if line.execute(&mut s, &list) {
-                        if s.len() <= original_len {
-                            for x in 0..s.len() { unsafe { *ptr.add(x) = s[x]; } }
-                        }
-                    }
-                }
-            });
-        */
         ["MID_TUT_NAVI_VANDRE_FUNDS", "MID_HUB_Mascot_01_#003"].into_iter().for_each(|v| {
             let int_ptr = Mess::get_int_ptr(v).as_ptr();
             let mut str = copy_from_u16_ptr(int_ptr);
@@ -335,7 +301,6 @@ impl MessageList {
         self.replace_for_unit_name(str);
         self.replace_for_hero_alias(str);
         if emblem_name {
-            replace_table_entries_with_tag(str, &self.rings, TextReplacementKind::EmblemRing);
             replace_table_entries_with_tag(str, &self.emblem_alias, TextReplacementKind::EmblemAlias);
             replace_table_entries_with_tag(str, &self.emblem_list, TextReplacementKind::EmblemName);
         }

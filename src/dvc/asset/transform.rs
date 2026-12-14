@@ -42,7 +42,6 @@ fn set_transform_appearance(this: CombatRecord, unit: Unit, calculator: BattleCa
     let anim = format!("{}0A{}-No1_c000_N", if unit.is_engaging_2() { "Enb"} else { "Com" }, if female { "F" } else { "M" });
     body_anims.add(anim.into());
     body_anims.add(transform_anim.into());
-    print_asset_table_result(result, 2);
     drag.set_appearance(CharacterAppearance::create_from_result(result, distance));
 }
 fn bullet_attack_result(unit: Unit, item: ItemData) -> AssetTable_Result {

@@ -1,6 +1,6 @@
 use engage::{
     app::{
-        eventdemosequence::*, gamesound::*, IRandom_2Methods,
+        eventdemosequence::*, IRandom_2Methods,
         ISingletonProcInst_1Methods, Random_2, Gender,
         IProcInst, IStructBase, IUnitMethods,
         Mess, Proc, ProcInst, ProcVoidMethod, UnitPool
@@ -8,23 +8,13 @@ use engage::{
     combat::{ICharacterAppearance, ICharacterAssetT_1Methods},
     system::{collections::generic::IDictionary_2Methods, IDelegate},
     ProcVoidMethodExt,
-    nintendo::message_studio::lib::IBinMsgFileMethods
 };
 use outfit_core::{get_outfit_data, Randomizer};
 use unity::{MethodInfo, prelude::OptionalMethod};
 use super::*;
-use crate::{
-    dvc::{
-        asset::SEARCH_LIST,
-        mess::{copy_from_u16_ptr, MessageList, puppet::find_and_splice},
-        talk::{tag::TextReplacementKind, window::WindowReplacementType}
-    },
-    enums::{MPIDS, RING_PICTURE},
-    gamedata::{EmblemPool, GameData, PersonPool},
-    utils::to_opt, DVCFlags,
-    enums::{EMBLEM_GIDS, PIDS}
-};
-
+use crate::{gamedata::PersonPool};
+use crate::enums::MPIDS;
+use crate::utils::to_opt;
 // const CREATE_CHARACTER: &'static str = "キャラ配置";
 const SET_BACKGROUND: &'static str = "背景";
 // const SET_SCENE_CAMERA: &'static str = "シーンカメラ";
@@ -42,71 +32,6 @@ pub fn event_demo_proc_edit(proc: ProcInst){
     if let Some(proc) = proc.try_cast::<EventDemoSequence>() {
         let descs = proc.m_descs();
         descs.set(5, Proc::call_2(ProcVoidMethod::from_fn(proc, event_demo_sequence_load_load_event_cmd).unwrap()));
-    }
-}
-fn edit_g007() {
-    let (found, file) = Mess::s_event_cmd_file_dictionary().try_get_value("G007".into());
-    if found && !file.is_null() {
-        let entries = file.get_text_num();
-        let replace_edelgard = EmblemPool::get_replacement_index_2(12, false).filter(|p| *p != 12).is_some();
-        let replacement_dimitri = EmblemPool::get_replacement_index_2(12, false)
-            .filter(|p| *p != 12).and_then(|v| if v == 11 { Some(23) } else if v== 18 { Some(22) } else { None });
-        let swap = MessageList::get();
-        for i in 0..entries {
-            let ptr = file.get_text_2(i).as_ptr();
-            let mut message: Vec<u16> = copy_from_u16_ptr(ptr);
-            let label = file.get_label(i).to_rust_string();
-            let mess_ptr = Mess::get_int_ptr(label.as_str()).as_ptr();
-            let mut talk_message = copy_from_u16_ptr(mess_ptr);
-            let len = message.len();
-            let talk_message_len = talk_message.len();
-            if len == 0 { continue; }
-            swap.replace_with_tags(&mut talk_message, true);
-            find_and_splice(PIDS[0], 0, &mut message, TextReplacementKind::DemoPID);
-            WindowReplacementType::RecruitmentSwap.try_replace_pid(&mut talk_message, 0, false, None);
-            if replace_edelgard {
-                WindowReplacementType::RecruitmentSwap.try_replace_pid(&mut talk_message, 12, true, None);
-                find_and_splice(EMBLEM_GIDS[12], 12, &mut message, TextReplacementKind::DemoGID);
-                if let Some(dimitri_replacement) = replacement_dimitri.as_ref() {
-                    if let Some((_, skip)) = DIMITRI_JUMPS.iter().find(|(x, _)| label.ends_with(*x)) {
-                        let str = format!("\nSKIP( {}, )\n", *skip);
-                        let mut slice = str.encode_utf16().collect::<Vec<u16>>();
-                        slice.push(10);
-                        slice.push(0);
-                        slice.push(0);
-                        slice.push(0);
-                        unsafe {
-                            if slice.len() <= len { for i in 0..slice.len() {ptr.add(i).replace(slice[i]); } }
-                        }
-                        continue;
-                    }
-                    else {
-                        WindowReplacementType::DirectSwap.try_replace_pid(&mut talk_message, 20, true, Some(*dimitri_replacement as i32));
-                        find_and_splice(EMBLEM_GIDS[20], *dimitri_replacement, &mut message, TextReplacementKind::DemoGIDNoSwap);
-                        dvc::mess::puppet::remove_line_with_argument(&mut message, EMBLEM_GIDS[21]);
-                    }
-                }
-                else { 
-                    dvc::mess::puppet::remove_line_with_argument(&mut message, EMBLEM_GIDS[20]);
-                    dvc::mess::puppet::remove_line_with_argument(&mut message, EMBLEM_GIDS[21]);
-                    if let Some((_, skip)) = JUMPS.iter().find(|(x, _)| label.ends_with(*x)) {
-                        let str = format!("\nSKIP( {}, {} )\n", *skip, *skip);
-                        let mut slice = str.encode_utf16().collect::<Vec<u16>>();
-                        slice.push(10);
-                        slice.push(0);
-                        slice.push(0);
-                        unsafe {
-                            if slice.len() <= len { for i in 0..slice.len() {ptr.add(i).replace(slice[i]); } }
-                        }
-                        continue;
-                    }
-                }
-            }
-            unsafe {
-                if talk_message.len() <= talk_message_len { for i in 0..talk_message.len() { mess_ptr.add(i).replace(talk_message[i]); } }
-                if message.len() <= len { for i in 0..message.len() {ptr.add(i).replace(message[i]); } }
-            }
-        }
     }
 }
 fn replace_event_demo_function(key: &'static str, func: *const u8){
@@ -189,71 +114,8 @@ extern "C" fn jump_to_number(this: EventDemoSequence, cmd_info: EventDemoSequenc
 }
 
 pub fn event_demo_function_edit() {
-    replace_event_demo_function(SET_BACKGROUND, set_random_background as _);
-    replace_event_demo_function(SOUND_EVENT, sound_event as _);
-    replace_event_demo_function(SHOW_PICTURE, event_demo_show_picture as _);
-    replace_event_demo_function(HIDE_PICTURE, event_demo_hide_picture as _);
-    replace_event_demo_function(PLAY_CHARACTER_MOTION, set_motion as _);
     replace_event_demo_function(CHARACTER_SET_ANIMATOR, set_character_animator as _);
     add_event_demo_function("SKIP", jump_to_number_method_info());
-}
-fn event_demo_show_picture(this: EventDemoSequence, cmd_info: EventDemoSequence_CmdInfo, _: OptionalMethod) -> EventDemoSequence_EventCmdResult {
-    let args = cmd_info.get_args();
-    let text = args.get(0).to_rust_string();
-    if let Some(pic) = RING_PICTURE.iter().position(|r| *r == text)
-        .and_then(|v| EmblemPool::get_replacement_index_2(v as i32, false))
-        .and_then(|v|RING_PICTURE.get(v as usize))
-    {
-        args.set(0, (*pic).into());
-    }
-    this.func_picture_show(cmd_info)
-}
-fn event_demo_hide_picture(this: EventDemoSequence, cmd_info: EventDemoSequence_CmdInfo, _: OptionalMethod) -> EventDemoSequence_EventCmdResult {
-    let args = cmd_info.get_args();
-    let text = args.get(0).to_rust_string();
-    if let Some(pic) = RING_PICTURE.iter().position(|r| *r == text)
-        .and_then(|v| EmblemPool::get_replacement_index_2(v as i32, false))
-        .and_then(|v|RING_PICTURE.get(v as usize))
-    {
-        args.set(0, (*pic).into());
-    }
-    this.func_picture_hide(cmd_info)
-}
-fn set_random_background(this: EventDemoSequence, cmd_info: EventDemoSequence_CmdInfo, _: OptionalMethod) -> EventDemoSequence_EventCmdResult {
-    let args = cmd_info.get_args();
-    if args.len() >= 1 && DVCFlags::CutsceneBackground.get_value() {
-        if let Some(data) = SEARCH_LIST.get().and_then(|s| s.map_events.get_random_element(Random_2::get_system())){
-            args.set(0, data.as_str().into());
-        }
-    }
-    this.func_set_back_ground(cmd_info)
-}
-fn set_motion(this: EventDemoSequence, cmd_info: EventDemoSequence_CmdInfo, _: OptionalMethod) -> EventDemoSequence_EventCmdResult {
-    let args = cmd_info.get_args();
-    let rng = Random_2::get_system();
-    if args.len() >= 3 {
-        if DVCFlags::CutsceneMotion.get_value() {
-            let select = rng.get_value_2(47);
-            args.set(2, outfit_core::BODY_EXPRESS[select as usize].into());
-        }
-        if DVCFlags::CutsceneFacial.get_value() {
-            let facial = rng.get_value_2(13);
-            args.set(1, outfit_core::FACIAL_STATES[facial as usize].0.into());
-        }
-    }
-    this.func_character_play_motion(cmd_info)
-}
-fn sound_event(this: EventDemoSequence, cmd_info: EventDemoSequence_CmdInfo, _: OptionalMethod) -> EventDemoSequence_EventCmdResult {
-    let args = cmd_info.get_args();
-    if args.len() >= 1 && DVCFlags::CutsceneBGM.get_value()  {
-        if args.get(0).to_rust_string().contains("BGM"){
-            GameSound::stop_all_bgm(GameSound_FadeSpeedType::normal());
-            if let Some(bgm) = GameData::get().bgm.get_random_element(Random_2::get_system()) {
-                args.set(0, bgm.as_str().into());
-            }
-        }
-    }
-    this.func_sound_event(cmd_info)
 }
 
 extern "C" fn event_demo_sequence_load_load_event_cmd(this: EventDemoSequence, _method_info: OptionalMethod) {
@@ -262,7 +124,6 @@ extern "C" fn event_demo_sequence_load_load_event_cmd(this: EventDemoSequence, _
     event_demo_function_edit();
     if mess.contains("G007"){
         Mess::load(mess.as_str());
-        edit_g007();
         let mut counter = 1;
         loop {
             let label = format!("{}_#{:03}", demo_name, counter);
@@ -273,11 +134,11 @@ extern "C" fn event_demo_sequence_load_load_event_cmd(this: EventDemoSequence, _
             counter += 1;
         }
     }
-    if mess.starts_with("R_") && mess.split('_').count() == 3 && (DVCFlags::Supports.get_value() ||  !Mess::is_file_exist(mess.as_str())){
+    if mess.starts_with("R_") && mess.split('_').count() == 3 && !Mess::is_file_exist(mess.as_str()){
         let demo_name = this.m_demo_name().to_rust_string();
         let new =
             if demo_name.contains("RELIANCE_S") { format!("R_Lueur_{}", MPIDS[Random_2::get_system().get_value_2(40) as usize + 1].trim_start_matches("MPID_")) }
-            else { dvc::asset::other::OtherAssetData::get().reliance.get_random_element(Random_2::get_system()).unwrap().clone() };
+            else { asset::other::OtherAssetData::get().reliance.get_random_element(Random_2::get_system()).unwrap().clone() };
 
         this.set_m_mess_file_name(new.as_str().into());
 

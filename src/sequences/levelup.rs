@@ -1,9 +1,6 @@
 use engage::{
-    unity_engine::IObject_2Methods,
     app::{
         unit::*, levelupsequnece::*,
-        BasicMenuItem,
-        CommonRewardMenuItemContent,
         GameMessage, GameSound,
         IJobDataMethods,
         IProcInst, ISkillDataMethods,
@@ -11,8 +8,7 @@ use engage::{
     },
     combat::Character,
     system::Action_1,
-    tm_pro::{ITMP_TextMethods, TextMeshProUGUI},
-    unity_engine::{GameObject, IComponentMethods, IGameObjectMethods, IRectTransformMethods, RectTransform, Vector2},
+    unity_engine::{GameObject},
 };
 use unity::{Cast, IlNull, OptionalMethod};
 use crate::{DVCFlags, utils::{clamp_value, override_vtable, to_opt}};
@@ -61,23 +57,4 @@ extern "C" fn prepare(this: LevelUpSequnece, _: OptionalMethod) {
         for _ in 0..level_ups { unit.level_up(2); }
         this.set_m_grow(unit);
     }
-}
-pub fn vtable_build_common_reward() {
-    override_vtable("App", "CommonRewardMenuItemContent", "Build", common_reward_menu_item_content_build as _);
-}
-fn common_reward_menu_item_content_build(this: CommonRewardMenuItemContent, menu_item: BasicMenuItem, _: OptionalMethod) {
-    let obj = this.get_game_object();
-    obj.get_components_in_children_3::<RectTransform>(true).iter().for_each(|rect|{
-        let name = rect.get_name().to_rust_string();
-        if name == "ExpGuage"  { rect.set_size_delta(Vector2{x: 270.0, y: 12.0 }); }
-        if name == "Width" { rect.set_size_delta(Vector2{x: 270.0, y: 0.0}); }
-        if name == "ExpUpValue" {
-            rect.set_size_delta(Vector2{x: 75.0, y: 30.0 });
-            let go = rect.get_game_object();
-            let text = go.get_component::<TextMeshProUGUI>();
-            text.set_enable_auto_sizing(true);
-        }
-    });
-    unsafe { CommonRewardMenuItemContent::build(this, menu_item); }
-
 }

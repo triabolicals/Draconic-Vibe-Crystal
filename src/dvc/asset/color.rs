@@ -9,7 +9,7 @@ use engage::{
 use std::{io::{Read, Seek}, sync::OnceLock};
 use super::*;
 use outfit_core::UnitAssetMenuData;
-use crate::{DVCFlags, DVCVariables, gamedata::{EmblemPool, PersonPool}};
+use crate::{gamedata::{PersonPool}};
 
 pub static PRESET_MATERIAL_DATA: OnceLock<Vec<PresetMaterialData>> = OnceLock::new();
 

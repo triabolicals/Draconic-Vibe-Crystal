@@ -1,4 +1,5 @@
 use skyline::patching::Patch;
+use unity::injection::InjectedClass;
 use unity::prelude::*;
 
 pub fn override_vtable(namespace: &str, name: &str, method_name: &str, method: *mut u8) {
@@ -16,7 +17,9 @@ pub fn override_vtable_by_slot(namespace: &str, name: &str, slot: usize, method:
         class.get_vtable_mut()[slot].method_ptr = method;
     }
 }
-
+pub fn register_class<T: InjectedClass>(){
+    if let Ok(class) = cobapi::injection::register::<T>() { println!("{} is injected", class.name()); }
+}
 pub fn clamp_value<T: PartialOrd>(value: T, min: T, max: T) -> T { if value < min { min } else if value > max { max } else { value } }
 pub fn wrap_value<T: PartialOrd>(value: T, min: T, max: T) -> T { if value > max { min } else if value < min { max } else { value } }
 

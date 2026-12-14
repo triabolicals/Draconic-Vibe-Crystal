@@ -163,7 +163,6 @@ pub fn hub_access_data_confirm_content(this: HubAccessData, manager: HubAccessMa
 }
 pub fn cooking_unit_select_menu(this: IlInstance, unit: Unit, _: OptionalMethod){
     if unit.is_hero() { return; }
-    if PersonPool::get_replacement_index_2(unit.get_pid(), true).is_some_and(|v| v == 0) { return; }
     if HubUtil::get_current_cooking_pid() == unit.get_pid() { return; }
     let select = UnitSelectMenu_UnitSelectMenuItem_SelectEventHandler::new(Object::null(), UnitSelectMenu_2::on_select_menu_item_method_info().into());
     let item = UnitSelectMenu_UnitSelectMenuItem::new(unit, select);
