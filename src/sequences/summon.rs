@@ -35,7 +35,7 @@ pub extern "C" fn commit_summon(proc: MapSequenceEngageSummon, _: OptionalMethod
     }
     if !unit.is_null() && !person.is_null(){
         unit.set_status(Unit_Status::engage_attacked());
-        if let Some(summon_unit) = to_opt(UnitUtil::summon_create(unit, rank, person)) { // unsafe { summon_create(owner, rank, person, None) }{
+        if let Some(summon_unit) = to_opt(UnitUtil::summon_create(unit, rank, person)) {
             if let Some(command_skill) = to_opt(map_mind.get_command_skill()).filter(|x| x.m_style_skills().len() > 0) {
                 command_skill.m_style_skills().iter().for_each(|s| { summon_unit.add_private_skill_2(s); });
             }
@@ -54,7 +54,8 @@ pub extern "C" fn commit_summon(proc: MapSequenceEngageSummon, _: OptionalMethod
                     } 
                     else if random_job.is_high() {
                         summon_unit.set_internal_level(20);
-                        if total_level > 40 { summon_unit.set_level(20); } else { summon_unit.set_level(clamp_value(total_level - 20, 1, 20)); }
+                        if total_level > 40 { summon_unit.set_level(20); }
+                        else { summon_unit.set_level(clamp_value(total_level - 20, 1, 20)); }
                     } else {
                         summon_unit.set_internal_level(0);
                         if total_level > 20 { summon_unit.set_level(20); } else { summon_unit.set_level(total_level); }

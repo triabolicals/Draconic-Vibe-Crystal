@@ -12,7 +12,6 @@ use engage::{
     Mess,
 };
 use engage::app::AIValue;
-use outfit_core::Randomizer;
 
 pub mod ai;
 pub mod item;
@@ -343,7 +342,7 @@ pub fn post_unit_creation_adjustment(unit: Unit) {
 pub fn enemy_check_soar(unit: Unit, dispos: bool){
     if DVCVariables::get_chapter_index() == 15 { return; }  // Ignore Chapter 15 due to hidden rooms
     let (x, z) = if dispos { (unit.get_dispos_x(), unit.get_dispos_z()) } else { (unit.get_x(), unit.get_z()) };
-    if !Map::can_enter_terrain(unit, x, z) {    // Adding Soar
+    if !Map::can_enter_terrain(unit, x, z) {
         unit.add_private_skill_2(SkillData::get("SID_天駆_飛行".into()));
         unit.set_base_capability(10, -3);
     }
