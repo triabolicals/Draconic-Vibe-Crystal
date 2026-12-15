@@ -134,9 +134,7 @@ pub fn asset_table_result_setup_hook(
                 DVC::get().hero_appearance = None;
                 if !hero.is_null() && hero.get_person().hash() != PersonPool::LUEUR {
                     let result: AssetTable_Result = call_original!(this, mode, hero, equipped, conditions, method_info);
-                    if app == HeroAppearanceMode::Training {
-                        AssetFlags::set_condition_key("AID_鍛錬着", true);
-                    }
+                    if app == HeroAppearanceMode::Training { AssetFlags::set_condition_key("AID_鍛錬着", true); }
                     result.commit(AssetTable_Modes::combat());
                     result.replace(AssetTable_Modes::combat());
                     if hero.is_female() { result.set_m_hub_anim("AOC_Hub_c051".into()); }
@@ -153,12 +151,14 @@ pub fn asset_table_result_setup_hook(
         return result;
     }
     let result: AssetTable_Result = call_original!(this, if mode == 3 { 1 } else { mode }, unit, equipped, conditions, method_info);
-    if unit.get_force_mask() & 2 != 0 {
-        let target = unit.get_fortune_target();
-        if !target.is_null() {
-            AssetFlags::set_person_conditions(target, true);
-            let is_dead = to_opt(UnitPool::get_from_person(target, false)).is_some_and(|v| v.is_dead());
-            AssetFlags::set_condition_key("AID_異形兵", is_dead);
+    if !unit.is_summon() && !unit.m_force().is_null() {
+        if unit.get_force_mask() & 2 != 0 {
+            let target = unit.get_fortune_target();
+            if !target.is_null() {
+                AssetFlags::set_person_conditions(target, true);
+                let is_dead = to_opt(UnitPool::get_from_person(target, false)).is_some_and(|v| v.is_dead());
+                AssetFlags::set_condition_key("AID_異形兵", is_dead);
+            }
         }
     }
     let conditions = dress::commit_for_unit_dress(result, if mode == 3 { 1 } else { mode }, unit, equipped, conditions);
@@ -251,14 +251,6 @@ pub fn appearance_create_from_result_2(this: AssetTable_Result, map_distance: i3
                             }
                         }
                     // }
-                }
-            }
-        }
-        if DVC::get().print_events {
-            // print_asset_table_result(this, 2);
-            for i in 0..20 {
-                if let Some(asset) = to_opt(appearance.assets().get(i)){
-                    if !asset.get_name().is_null() { println!("Asset[{}] = {}", i, asset.get_name()); }
                 }
             }
         }
