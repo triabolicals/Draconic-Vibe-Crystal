@@ -15,13 +15,7 @@ use engage::{
     prelude::{List_1},
 };
 use unity::{Array, Cast, Il2CppString, OptionalMethod};
-use crate::{
-    DVCFlags,
-    DVCVariables,
-    enums::PIDS,
-    gamedata::{GameData, PersonPool},
-    utils::to_opt
-};
+use crate::{DVCFlags, DVCVariables, enums::PIDS, gamedata::{GameData, PersonPool}, utils::to_opt};
 
 pub fn create_continuous_mode_bind(parent_proc: impl Into<ProcInst>) {
     let exp = crate::dvc::autolevel::get_exp_list(true);

@@ -56,17 +56,17 @@ pub struct GameData {
 impl GameData {
     pub fn init() -> Self {
         GodData::get_list().iter().filter(|g| g.get_gid().to_rust_string().contains("GID_相手"))
-            .for_each(|g|{ 
+            .for_each(|g|{
                 g.set_force_type(Force_Type::enemy());
                 let gbid = g.get_gid().to_rust_string().replace("GID_", "GBID_");
                 g.set_gbid(gbid);
             });
-        
+
         let mut bgm =
-        MusicData::get_list().iter().enumerate()
-            .filter(|&(i, x)| i >= 6 && !il2str(x.get_event_name()).is_some_and(|c| c.contains("BGM_Sys")) && (!x.get_change_event_name().is_null() || (i >= 56 && i < 74) || i > 190))
-            .flat_map(|(_, x)|{ il2str(x.get_change_event_name()).or_else(|| il2str(x.get_event_name())) })
-            .collect::<Vec<String>>();
+            MusicData::get_list().iter().enumerate()
+                .filter(|&(i, x)| i >= 6 && !il2str(x.get_event_name()).is_some_and(|c| c.contains("BGM_Sys")) && (!x.get_change_event_name().is_null() || (i >= 56 && i < 74) || i > 190))
+                .flat_map(|(_, x)|{ il2str(x.get_change_event_name()).or_else(|| il2str(x.get_event_name())) })
+                .collect::<Vec<String>>();
         bgm.push("BGM_Sys_Gmap".to_string());
         bgm.push("BGM_DLC_Sys_Gmap".to_string());
         bgm.push("BGM_Sys_Title_ST_Play".to_string());
@@ -92,27 +92,27 @@ impl GameData {
         let personal = DVCFlags::PersonalSkills.get_value();
         self.person_pool.playable.iter().for_each(|x|{ x.update_personal_skill(personal); });
         self.person_pool.enemy_character.iter().for_each(|x|{
-           if let Some(p) =  x.get_enemy_replacement() {
-               let enemy_data = x.get_data();
-               if !enemy_data.is_null() {
-                   if let Some(personal) = find_first_non_hidden(p.get_common_skills()){
-                       set_first_non_hidden_index(enemy_data.get_common_skills(), personal.index());
-                       set_first_non_hidden_index(enemy_data.get_mask_skill(), personal.index());
-                   }
-               }
-           }
+            if let Some(p) =  x.get_enemy_replacement() {
+                let enemy_data = x.get_data();
+                if !enemy_data.is_null() {
+                    if let Some(personal) = find_first_non_hidden(p.get_common_skills()){
+                        set_first_non_hidden_index(enemy_data.get_common_skills(), personal.index());
+                        set_first_non_hidden_index(enemy_data.get_mask_skill(), personal.index());
+                    }
+                }
+            }
         });
     }
     pub fn random_refine(item: ItemData, index: i32) -> ItemData {
         let rng = DVCVariables::create_hash_rng(item.hash(), 2);
         let rank = item.m_weapon_level().value;
         let mut pool =
-        ItemData::get_list().iter().filter(|i|{
-            let rank_i = i.m_weapon_level().value;
-            let use_type: i64 = 1 << (i.get_use_type().value as i64);
-            i.get_flag().m_value() & 147 == 0 && (use_type & 0xC006E2 != 0) &&
-            rank_i >= rank && rank_i <= (rank + 1) && i.get_range_o() < 12 && item.hash() != i.hash() && i.get_range_i() > 0
-        }).collect::<Vec<_>>();
+            ItemData::get_list().iter().filter(|i|{
+                let rank_i = i.m_weapon_level().value;
+                let use_type: i64 = 1 << (i.get_use_type().value as i64);
+                i.get_flag().m_value() & 147 == 0 && (use_type & 0xC006E2 != 0) &&
+                    rank_i >= rank && rank_i <= (rank + 1) && i.get_range_o() < 12 && item.hash() != i.hash() && i.get_range_i() > 0
+            }).collect::<Vec<_>>();
         let mut iteration = index + 1;
         loop {
             let new_item = pool.get_remove(rng);
@@ -344,13 +344,11 @@ impl RandomizedGameData {
         println!("Randomized Data committed");
     }
     pub fn update_enemy_emblem(&self, data: &GameData) {
-        if !DVCFlags::RandomEnable.get_value() && DVCVariable::EmblemRecruitment.get_value() == 0 {
-            data.emblem_pool.enemy_emblem.iter().for_each(|enemy|{
-                enemy.reset();
-                enemy.update_engage_atk();
-            });
-            return;
-        }
+        data.emblem_pool.enemy_emblem.iter().for_each(|enemy|{
+            enemy.reset();
+            enemy.update_engage_atk();
+        });
+        if !DVCFlags::RandomEnable.get_value() && DVCVariable::EmblemRecruitment.get_setting_value() == 0 { return; }
         data.emblem_pool.enemy_emblem.iter().enumerate().for_each(|(enemy_index, enemy)|{
             let enemy_data = enemy.emblem_data.get_data();
             enemy.reset();
@@ -361,13 +359,14 @@ impl RandomizedGameData {
                 enemy_data.set_good_weapon(replacement_data.get_good_weapon());
                 enemy_data.set_face_icon_name_darkness(replacement_data.get_face_icon_name_darkness());
                 enemy_data.set_face_icon_name(replacement_data.get_face_icon_name());
-                let items = &original.level_data[0].style_item;
+                // let items = &original.level_data[0].style_item;
                 let sync_hash = [
                     get_sync_emblem_skill_hash(randomized_index as i32, 0, &data.emblem_pool),
                     get_sync_emblem_skill_hash(randomized_index as i32, 1, &data.emblem_pool),
                     get_sync_emblem_skill_hash(randomized_index as i32, 2, &data.emblem_pool),
                 ];
                 if enemy.is_changed() {
+                    let items = data.emblem_pool.emblem_data.get(randomized_index).map(|v| v.level_data[0].style_item).unwrap();
                     let n_skills = if enemy_index < 2 || sync_hash[1] == 0 { 1 } else if sync_hash[2] == 0 { 2 } else { 3 };
                     if let Some(level_data) = enemy.emblem_data.get_level_data() {
                         level_data.iter().enumerate().for_each(|(i, level)| {
@@ -413,7 +412,11 @@ impl RandomizedGameData {
                                 style.clear();
                                 for x in 0..c {
                                     let hash = items[3 * i + x];
-                                    if hash != 0 { style.add(self.engage_weapons.get_replacement(hash)); }
+                                    if hash != 0 {
+                                        let item = self.engage_weapons.get_replacement(hash);
+                                        println!("{} [{}] Item ({}/{}): {}", enemy_data.get_gid(), enemy_data.get_ascii_name(), i, x, item.get_name());
+                                        style.add(self.engage_weapons.get_replacement(hash));
+                                    }
                                 }
                             });
                         });

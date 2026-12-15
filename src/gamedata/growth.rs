@@ -102,12 +102,12 @@ impl GrowthData {
             1|2 => {
                 let x = rng.get_value_2(5);
                 for _ in 0..x { rng.get_value(); }
-                let cap_range = if mode != 2 { (425, 250) } else { (2550, 5 )};
+                let cap_range = if mode != 2 { (450, 300) } else { (2550, 100 )};
                 let mut total = 0;
                 while total < cap_range.1 || total > cap_range.0 {
                     total = 0;
                     for i in 0..10 {
-                        let v = 5 * self.person_stats[i].get_random_element(rng).map(|u| *u).unwrap();
+                        let v = 5 * self.person_stats[i].get_random_element(rng).map(|u| *u).unwrap_or(0);
                         total += v as i32;
                         out[i] = v;
                     }

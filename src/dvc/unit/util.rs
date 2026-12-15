@@ -1,10 +1,10 @@
-use engage::app::{Gender, IPersonDataMethods, IStructBase, IUnitMethods, PersonData, Unit, UnitFor, UnitPool};
+use engage::app::{DisposData, Gender, IBitField32, IDisposDataMethods, IGameUserDataMethods, IPersonDataMethods, IStructBase, IStructDataArray_1Methods, IUnitMethods, PersonData, SkillData, Unit, UnitFor, UnitPool};
+use engage::List_1Ext;
 use unity::Cast;
-use crate::dvc::PersonPool;
-use crate::utils::to_opt;
+use crate::{dvc::PersonPool, DVCVariables, utils::{il2str, to_opt}};
 
 pub fn for_each_unit(force_mask: u32, function: impl Fn(Unit)){
-    if let Some(unit) = crate::utils::to_opt(UnitPool::get_first(force_mask, 0)) {
+    if let Some(unit) = to_opt(UnitPool::get_first(force_mask, 0)) {
         function(unit);
         let mut next = UnitFor::get_next(unit);
         while !next.is_null() {
@@ -12,6 +12,20 @@ pub fn for_each_unit(force_mask: u32, function: impl Fn(Unit)){
             next = UnitFor::get_next_2(next, force_mask);
         }
     }
+}
+pub fn is_leader(unit: Unit) -> bool { unit.has_skill(SkillData::s_leader_skill()) }
+pub fn try_get_dispos_data(unit: Unit) -> Option<DisposData> {
+    let dispos_x = unit.get_dispos_x() as i8;
+    let dispos_z = unit.get_dispos_z() as i8;
+    let unit_pid = unit.get_pid().to_rust_string();
+    let diff_flag = 1 << DVCVariables::user_data().get_difficulty(true).value;
+    DisposData::get_list().base().iter().flat_map(|i|
+        i.base().base().iter()
+    ).find(|d|
+        il2str(d.get_pid()).is_some_and(|pid| pid == unit_pid) &&
+            d.get_dispos_x() == dispos_x && d.get_dispos_y() == dispos_z &&
+            d.get_flag().m_value() & diff_flag != 0
+    )
 }
 pub fn get_enemy_unit_appearance_list() -> Vec<PersonData> {
     PersonPool::get().playable.iter().enumerate()

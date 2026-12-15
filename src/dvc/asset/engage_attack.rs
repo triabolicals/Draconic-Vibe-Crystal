@@ -187,20 +187,6 @@ impl EngageAttackType {
         let db = get_outfit_data();
         let gender = db.get_dress_gender(result.get_dress_model());
         let gen_str = if dragon_tiki { "F" } else { if gender.value == 1 { "M" } else { "F" } };
-        if dragon_tiki && self != EngageAttackType::TikiDragon {
-            /*
-            if dark {   // Dark Tiki
-                if let Some(appearance) = AppearanceManager::get().dark_emblem_app.get(13) {
-                    appearance.apply_appearance(result, 2, false, None, &db.hashes, true);
-                }
-            }
-            else {  // Emblem Tiki
-                if let Some(appearance) = AppearanceManager::get().emblem_app.get(13) {
-                    appearance.apply_appearance(result, 2, false, None, &db.hashes, true);
-                }
-            }
-             */
-        }
         result.set_ride_model(Il2CppString::null());
         result.set_ride_dress_model(Il2CppString::null());
         for i in 1..5 { result.commit_8(new_accessory(format!("reserve{}_loc", i), "null")); }

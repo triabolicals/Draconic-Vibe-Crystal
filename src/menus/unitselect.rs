@@ -1,13 +1,13 @@
-use engage::{app::{
-    unit::*, force::*, unitinfo::*,
-    procinst::*, gameui::*, hubplaytalkafter::*,
-    shopunitselectmenuitem::*, shopunitselectmenu::*, shopunitselectroot::*, shopunitselectmenucontent::*,
-    ShopUnitSelectStatus,
-    JobData, Random_2, ResourceManager_2,
-    UnitPool, BackgroundManager,
-    GameMessage, GameSound, Mess, Proc,
-    ProcBoolMethod, ProcVoidMethod, ProcDesc,
-}, ProcBoolMethodExt, ProcVoidMethodExt, TitleBar, system::IDelegate};
+use engage::{
+    app::{
+        unit::*, force::*, unitinfo::*, 
+        procinst::*, gameui::*, hubplaytalkafter::*, 
+        shopunitselectmenuitem::*, shopunitselectmenu::*, shopunitselectroot::*, shopunitselectmenucontent::*, 
+        ShopUnitSelectStatus, JobData, Random_2, ResourceManager_2, UnitPool, BackgroundManager, 
+        GameMessage, GameSound, Mess, Proc, ProcBoolMethod, ProcVoidMethod, ProcDesc, 
+    },
+    ProcBoolMethodExt, ProcVoidMethodExt, TitleBar, system::IDelegate
+};
 use crate::dvc::PersonPool;
 use super::*;
 
@@ -105,8 +105,6 @@ impl RecruitmentMenuItem {
     #[override_virtual(name="GetName")]
     pub fn get_name(self) -> Il2CppString { "Recruit Units".into() }
 }
-
-
 fn create_menu(this: ShopUnitSelectRoot, proc: impl Into<ProcInst>) {
     let game_object = this.m_shop_unit_select_menu_object();
     let menu_item_list = List_1::<RecruitmentMenuItem>::new();
@@ -145,7 +143,6 @@ fn create_menu(this: ShopUnitSelectRoot, proc: impl Into<ProcInst>) {
     }
     else { GameMessage::create_key_wait(proc,"There are no units to recruit."); }
 }
-
 #[unity::callback]
 fn unit_recruit_yes(this: RecruitmentMenuItem, _: OptionalMethod) {
     let unit = this.get_unit();

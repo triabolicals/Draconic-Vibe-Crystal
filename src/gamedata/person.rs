@@ -370,7 +370,6 @@ impl PlayableCharacter {
         if GameVariableManager::is_exist(key.as_str()) { to_opt(PersonData::get(GameVariableManager::get_string(key.as_str()))) } else { Some(self.get_person_data()) }
     }
 }
-
 pub struct EnemyCharacter {
     pub hash: i32,
     pub playable_slot: Option<usize>,
@@ -379,7 +378,7 @@ impl EnemyCharacter {
     pub fn new(person: PersonData, playable_slot: i32) -> Self {
         let slot = if playable_slot < 41 { Some(playable_slot as usize) } else { None };
         person.get_flag().set_or_clear(true, 512);
-        Self { hash: person.hash(), playable_slot: slot} // , common, normal, hard, lunatic }
+        Self { hash: person.hash(), playable_slot: slot}
     }
     pub fn get_data(&self) -> PersonData { PersonData::try_get_from_hash(self.hash) }
     pub fn get_enemy_replacement(&self) -> Option<PersonData> {

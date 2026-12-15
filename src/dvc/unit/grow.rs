@@ -1,5 +1,5 @@
 use super::*;
-use engage::app::{ICapabilityBase_1Methods, IGameUserDataMethods, UnitUtil};
+use engage::app::{ICapabilityBase_1Methods, IDisposDataMethods, IGameUserDataMethods, UnitUtil};
 use crate::{
     gamedata::ClassTier,
     dvc::randomizer::map::dispos::PARALOGUE_LEVELS,
@@ -37,7 +37,7 @@ fn calc_max_recruit_stat(total_level: i32) -> [i8; 11] {
 pub fn emblem_paralogue_stat_adjustment(unit: Unit, emblem_replace: i32, diff: i32){
     let person = unit.get_person();
     let hash = person.hash();
-    let emblem = !unit.m_private_skill().find("SID_リーダー").is_null();
+    let emblem = is_leader(unit);
     let pid = person.get_pid().to_rust_string();
     let person_job = person.get_job().get_prefixless_jid().to_rust_string();
     if emblem_replace < 12 {
@@ -49,7 +49,7 @@ pub fn emblem_paralogue_stat_adjustment(unit: Unit, emblem_replace: i32, diff: i
                 (PARALOGUE_LEVELS[4*emblem_index + 2] + 15, EMBLEM_AUTO[3*emblem_index + diff] as i32)
             }
             else {
-                let level = get_original_total_level(unit);
+                let level = get_original_target_level(unit);
                 let target_level = clamp_value(PARALOGUE_LEVELS[4*emblem_index + 2] as i32 + (level - DVCVariable::EmblemParalogueGenericLevel.get_value()), 15, 45) as u8;
                 (target_level, EMBLEM_AUTO[3*emblem_index + diff] as i32)
             };
@@ -60,8 +60,8 @@ pub fn emblem_paralogue_stat_adjustment(unit: Unit, emblem_replace: i32, diff: i
     else if let Some(i) = EmblemPool::get_emblem_by_paralogue_index(DVCVariables::get_chapter_index()) {
         let avg = DVCVariable::AverageLevel.get_value();
         if DVCVariable::AverageLevel.get_value() >= PARALOGUE_LEVELS[4 * i as usize] as i32 {
-            let original_level = get_original_total_level(unit);
-            enemy_unit_stat_scaling(unit, get_original_total_level(unit), None);
+            let original_level = get_original_target_level(unit);
+            enemy_unit_stat_scaling(unit, get_original_target_level(unit), None);
             adjust_enemy_level(unit, original_level);
         }
         else {
@@ -88,15 +88,16 @@ pub fn adjust_enemy_level(unit: Unit, target_level: i32) {
     unit.set_level(lv);
     unit.set_internal_level(il);
 }
-pub fn get_original_total_level(unit: Unit) -> i32 {
-    let (lv, il) = get_unit_lil(unit);
-    if (lv + il) > 0 { return lv + il; }
-    let person = unit.get_person();
-    let level = person.get_level() as i32;
-    let il =
-        if person.get_internal_level() == 0 { person.get_job().get_internal_level() as i32 }
-        else { person.get_internal_level() as i32 };
-    level + il
+pub fn get_original_target_level(unit: Unit) -> i32 {
+    if let Some(dispos) = try_get_dispos_data(unit) {
+        let level = dispos.get_level_2();
+        let job = dispos.get_job();
+        if job.is_high() { level + 19 } else { level }
+    }
+    else {
+        let level = unit.get_person().get_level() as i32;
+        if unit.get_person().get_job().is_high() { level + 19 } else { level }
+    }
 }
 pub fn enemy_player_character_replacement(this: Unit) {
     let person = this.get_person();
@@ -162,7 +163,7 @@ pub fn enemy_unit_stat_scaling(unit: Unit, target_level: i32, level_offset: Opti
             let limit = job.get_limit();
             let base = job.get_base();
             grow[0] = 50;
-            grow[8] = 20;
+            grow[8] = 10;
             for i in 1..8 { grow[i] = limit.get(i as i32) as i32 - base.get(i as i32) as i32; }
         }
         else { for i in 0..10 { grow[i] = job_base_grow.get_item(i as i32) as i32; } }
@@ -171,15 +172,13 @@ pub fn enemy_unit_stat_scaling(unit: Unit, target_level: i32, level_offset: Opti
         for i in 0..10 { grow[i] = person_grow.get(i as i32) as i32; }
     }
     if unit.get_person().get_asset_force().value != 0 {
-        if JobDataBase::get().get_by_hash(job.hash()).is_none_or(|v| !v.zero_diff_grow) || (job.hash() != person.get_job().hash()) {
-            let diff_grow =
-                match diff {
-                    1 => job.get_diff_grow_hard(),
-                    2 => job.get_diff_grow_lunatic(),
-                    _ => job.get_diff_grow_normal()
-                };
-            for i in 0..10 { grow[i] += diff_grow.get(i as i32) as i32; }
-        }
+        let diff_grow =
+            match diff {
+                1 => job.get_diff_grow_hard(),
+                2 => job.get_diff_grow_lunatic(),
+                _ => job.get_diff_grow_normal()
+            };
+        for i in 0..10 { grow[i] += diff_grow.get(i as i32) as i32; }
     }
     let level_off = level_offset.unwrap_or_else(|| person.get_auto_grow_offset()) + DVCVariable::EnemyCapabilityOffset.get_value();
     let offset = person.get_capability_offset();

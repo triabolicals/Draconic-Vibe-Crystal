@@ -11,10 +11,9 @@ use engage::{
 use crate::{
     utils::clamp_value,
     dvc::{
-        unit::{
-            *,
-            grow::{adjust_enemy_level, get_original_total_level, get_scaling_level},
-            item::adjust_unit_items
+        unit::{*, 
+               grow::{adjust_enemy_level, get_original_target_level, get_scaling_level},
+               item::adjust_unit_items
         }
     },
     utils::to_opt,
@@ -73,7 +72,7 @@ pub fn try_change_unit_tier_for_scale(unit: Unit) {
         let job = unit.get_person().get_job();
         let current_job = unit.get_job();
         if job.is_high() && level <= 20 {
-            if !unit.has_private_skill("SID_リーダー") && current_job.is_high(){
+            if !is_leader(unit) && current_job.is_high(){
                 if let Some(base) = JobDataBase::get().get_reclass_job(unit, current_job, ClassTier::Base) {
                     unit.set_job(base);
                     unit.update_weapon_mask();
@@ -100,7 +99,7 @@ pub fn try_change_unit_tier_for_scale(unit: Unit) {
 pub fn try_autoscale_unit(unit: Unit) {
     let player = unit.get_person().get_asset_force().value == 0 || PersonPool::is_playable(unit.get_person());
     let chapter = DVCVariables::get_chapter_index();
-    let leader = unit.has_private_skill("SID_リーダー") && !player;
+    let leader = is_leader(unit) && !player;
     let emblem_paralogue = chapter >= 33 && chapter < 45 && !player;
     if let Some(scaling_level) = get_scaling_level() {
         if player {
@@ -131,13 +130,13 @@ pub fn try_autoscale_unit(unit: Unit) {
         if let Some(replaced) = EmblemPool::get_emblem_by_paralogue_index(chapter).and_then(|v| EmblemPool::get_replacement_index_2(v, true)){
             grow::emblem_paralogue_stat_adjustment(unit, replaced, DVCVariables::user_data().get_difficulty(false).value);
         }
-        else { grow::enemy_unit_stat_scaling(unit, get_original_total_level(unit), None); }
-        adjust_enemy_level(unit, get_original_total_level(unit));
+        else { grow::enemy_unit_stat_scaling(unit, get_original_target_level(unit), None); }
+        adjust_enemy_level(unit, get_original_target_level(unit));
     }
     else {
         if !player {
-            grow::enemy_unit_stat_scaling(unit, get_original_total_level(unit), None);
-            adjust_enemy_level(unit, get_original_total_level(unit));
+            grow::enemy_unit_stat_scaling(unit, get_original_target_level(unit), None);
+            adjust_enemy_level(unit, get_original_target_level(unit));
         }
         else {
             let level = grow::get_playable_target_level(unit);

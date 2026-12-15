@@ -258,7 +258,7 @@ pub fn get_available_ring_paralogue() -> Vec<(ChapterData, u8, bool)> {
 }
 extern "C" fn attach_update_gmap_spots(proc: GmapSequence, _: OptionalMethod) {
     GameVariableManager::set_number("G_GmapSpot_M004", 3);
-    let adjusted_emblem_recruitment = DVCVariable::EmblemRecruitment.get_value() != 0;
+    let adjusted_emblem_recruitment = DVCVariable::EmblemRecruitment.get_setting_value() != 0;
     let manager = GmapSpotManager::get_instance();
     if EmblemPool::get_replacement_god_unit(12, false).is_some() && DVCVariables::is_main_chapter_complete(6) {
         GameVariableManager::set_bool("G_拠点_神竜導入イベント再生済み", true);

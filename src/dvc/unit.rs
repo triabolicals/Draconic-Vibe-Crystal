@@ -41,8 +41,7 @@ pub fn unit_create_impl_2_hook(this: Unit, method_info: OptionalMethod) {
     }
     let person = this.get_person();
     if person.get_bmap_size() > 1 { return; }
-    set_unit_lil(this, this.get_level(), this.get_internal_level());
-    let leader = this.has_skill(SkillData::s_leader_skill());
+    let leader = is_leader(this);
     let mut ai_change = false;
     if PersonPool::is_playable(person) { adjust_player_unit(this); }
     else {
@@ -83,13 +82,6 @@ pub fn add_enemy_unit_appearance(this: Unit, p: PersonData) -> (bool, bool) {
         (true, !dead)
     }
     else { (false, false) }
-}
-pub fn set_unit_lil(unit: Unit, lvl: i32, il: i32) {
-    unity::field_set_value_at_offset(unit, 0x94, lvl as i8);
-    unity::field_set_value_at_offset(unit, 0x95, il as i8);
-}
-pub fn get_unit_lil(unit: Unit) -> (i32, i32) {
-    (unity::field_get_value_at_offset::<i8>(unit, 0x94) as i32, unity::field_get_value_at_offset::<i8>(unit, 0x95) as i32)
 }
 pub fn set_enemy_adjustment(unit: Unit, adjustment: i32) {
     if unit.get_person().get_asset_force().value != 0 {
@@ -142,8 +134,6 @@ pub fn adjust_player_unit(this: Unit) {
     }
     if let Some(old_person) = PersonPool::get_replacement_2(this.get_person(), true) {
         let person = this.get_person();
-        let il = if person.get_internal_level() == 0 { person.get_job().get_internal_level() } else { person.get_internal_level() } as i32;
-        set_unit_lil(this, person.get_level() as i32, il);
         if person.hash() != old_person.hash() {
             if let Some(items) = to_opt(person.get_items()) {
                 items.iter().for_each(|iid|{
@@ -351,6 +341,7 @@ pub fn post_unit_creation_adjustment(unit: Unit) {
     unit.item_equip();
 }
 pub fn enemy_check_soar(unit: Unit, dispos: bool){
+    if DVCVariables::get_chapter_index() == 15 { return; }  // Ignore Chapter 15 due to hidden rooms
     let (x, z) = if dispos { (unit.get_dispos_x(), unit.get_dispos_z()) } else { (unit.get_x(), unit.get_z()) };
     if !Map::can_enter_terrain(unit, x, z) {    // Adding Soar
         unit.add_private_skill_2(SkillData::get("SID_天駆_飛行".into()));

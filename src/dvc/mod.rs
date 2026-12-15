@@ -27,7 +27,6 @@ use crate::{
         talk::tag::TalkTagTextReplace,
         unit::for_each_unit,
         autolevel::get_difficulty_adjusted_average_level,
-        unit::set_unit_lil
     },
     sequences,
     utils::*,
@@ -229,7 +228,6 @@ impl DVC {
                 hero.update_state();
             }
         }
-        for_each_unit(31, |u|{ set_unit_lil(u, 0, 0); });
     }
     pub fn on_new_game_start(&mut self) {
         GameVariableManager::make_entry("G_DVC_Version", VARIABLE_VERSION);

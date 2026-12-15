@@ -106,17 +106,6 @@ pub struct WeaponData {
     pub rank: u8,
     pub flag: WeaponDataFlag,
 }
-/*
-pub struct DragonStoneData {
-    pub item_index: i32,
-    pub is_enemy_only: bool,
-}
-impl DragonStoneData {
-    pub fn new(item: ItemData) -> Self {
-        Self { item_index: item.index(), is_enemy_only: item.get_flag().m_value() & 2 != 0 }
-    }
-}
- */
 impl WeaponData {
     pub fn new(item: ItemData) -> Self {
         Self {

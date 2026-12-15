@@ -178,8 +178,8 @@ pub fn unit_reclass(unit: Unit, kind: ReclassType) -> bool {
             }
         }
     }
-    weapon_mask::assign_selected_weapon_mask_by_apt(unit, None);
-    weapon_mask::update_weapon_apt(unit, initial_apt);
+    assign_selected_weapon_mask_by_apt(unit, None);
+    update_weapon_apt(unit, initial_apt);
     unit.set_hp(unit.get_capability(0, true));
     learn_skill::update_learn_skill(unit);
     unit.get_job().hash() != old_class
