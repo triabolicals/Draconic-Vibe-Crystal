@@ -2,6 +2,7 @@ use engage::{
     app::{assettable::*, BattleStyle, Gender},
     combat::characterappearance::*
 };
+use engage::unity_engine::Color;
 use outfit_core::*;
 use super::*;
 use crate::dvc::asset::new_accessory;
@@ -224,7 +225,6 @@ impl AppearanceManager {
     pub fn get_person_appearance(unit: Unit, result: AssetTable_Result, mode: i32){
         let person = unit.get_person();
         let db = get_outfit_data();
-        // let gender = unit.get_dress_gender().value == 2;
         let female = db.get_dress_gender(if mode == 2 { result.get_dress_model() } else { result.get_body_model() });
         if let Some(data) = Self::get_appearance_person(unit.get_person(), Some(female.value == 2)) {
             if PersonPool::is_playable(person){
@@ -335,9 +335,10 @@ impl AppearanceManager {
         let person = condition_unit.get_person();
         if PersonPool::is_playable(person) { return; }
         if condition_unit.get_person().hash() == Self::PAST_LUEUR {
-            if let Some(hero) = PersonPool::get_replacement(0, false, true){
+            if let Some(hero) = PersonPool::get_replacement(0, false, false){
                 AssetFlags::set_person_conditions(condition_unit.get_person(), false);
                 AssetFlags::set_person_conditions(hero, true);
+                conditionss.flags.set_gender(UnitPool::get_hero(false).get_dress_gender());
             }
         }
         else if let Some(replacement) = PersonPool::get_enemy_player_replacement(person, true){
@@ -377,44 +378,62 @@ impl AppearanceManager {
     pub fn is_red_eyes(person: PersonData) -> bool { Self::RED_EYES.contains(&person.hash()) }
     pub fn evil_enemy_asset_addition(result: AssetTable_Result, person: PersonData, mode: i32) {
         let hash = person.hash();
-        let gender = get_outfit_data().get_dress_gender(result.get_dress_model());
+        let female = get_outfit_data().get_dress_gender(result.get_dress_model()).value == 2;
         if let Some(pos) = Self::BLACK.iter().position(|v| *v == hash) {
             match pos {
                 0..4 => {   // Dark Dress
                     if PersonPool::get_replacement_index(32, false).unwrap_or(32) == 0 {
-                        let mut body = if mode == 2 { "uBody_Drg0A" } else { "oBody_Drg0A" }.to_string();
-                        body += if gender.value == 2 { "F_c052" } else { "M_c002" };
+                        let mut body = "*Body_Drg0A$_c0".to_string();
+                        body += if female { "52" } else { "02" };
                         if mode == 2 { result.set_dress_model(body); } else { result.set_body_model(body); }
                     }
                     if mode == 2 {
                         let mut head_acc = "uAcc_head_Dress556".to_string();
                         if pos == 2 { head_acc += "b"; }
                         result.commit_8(new_asset_table_accessory(head_acc.as_str(), "c_head_loc"));
-                        result.replace(AssetTable_Modes::combat());
                     }
                 }
                 4 => {  // PastLueur
                     let index =  DVCVariables::get_dvc_recruitment_index(0);
-                    if index == 32 {
-                        if mode == 2 {
-                            result.set_head_model("uHead_c556");
-                            result.set_dress_model("uBody_Sdp0AF_c556");
+                    let suffix = if female { "52" } else { "02" };
+                    match index {
+                        0 => {
+                            let body = "*Body_Drg0A$_c0".to_string() + suffix;
+                            if mode == 2 {
+                                result.set_dress_model(body);
+                                result.set_head_model("uHead_c0".to_string() + suffix);
+                                if female {
+                                    result.set_hair_model("uHair_null");
+                                    result.commit_8(new_asset_table_accessory("uAcc_spine2_Hair052", "c_spine1_jnt2"));
+                                }
+                                else { result.set_hair_model("uHair_h002"); }
+                            }
+                            else { result.set_head_model("oHair_h0".to_string() + if female { "51" } else { "02" }); }
+                            let color = Color{r: 0.631, g: 0.164, b: 0.188, a: 1.0};
+                            result.set_hair_color(color);
+                            result.set_grad_color(color);
                         }
-                        else {
-                            result.set_head_model("oHair_h556");
-                            result.set_body_model("oBody_Sdp0AF_c556");
+                        32 => {
+                            let body = "*Body_Sdp0AF_c556";
+                            if mode == 2 {
+                                result.set_head_model("uHead_c556");
+                                result.set_dress_model(body);
+                            }
+                            else {
+                                result.set_head_model("oHair_h556");
+                                result.set_body_model(body);
+                            }
                         }
-                    }
-                    else {
-                        let mut body = if mode == 2 { "uBody_Drg0A" } else { "oBody_Drg0A" }.to_string();
-                        body += if gender.value == 2 { "F_c052" } else { "M_c002" };
-                        if mode == 2 { result.set_dress_model(body); } else { result.set_body_model(body); }
+                        _ => {
+                            let mut body = "*Body_Drg0A$_c0".to_string() + suffix;
+                            let suffix = if female { "52" } else { "02" };
+                            body += suffix;
+                            if mode == 2 { result.set_dress_model(body); } else { result.set_body_model(body); }
+                        }
                     }
                 }
                 5 => {  // Hood but with Face
-                    if mode == 2 {
-                        if gender.value == 2 { result.set_dress_model("uBody_Sdp0AF_c559"); }
-                    }
+                    if mode == 2 && female { result.set_dress_model("uBody_Sdp0AF_c559"); }
                 }
                 _ => {}
             }
@@ -425,21 +444,20 @@ impl AppearanceManager {
             }
         }
         if Self::HOODED.contains(&hash) {
-            match (mode == 2, gender.value ==2){
+            match (mode == 2, female){
                 (true, true) => {   // Hooded
                     result.set_dress_model("uBody_Sdp0AF_c557");
                     result.set_hair_model("uHair_null");
                     for loc in ["c_head_loc", "c_spine1_jnt", "c_spine2_jnt"] { result.commit_8(new_accessory(loc, "null")); }
-                    result.replace(AssetTable_Modes::combat());
                 }
                 (true, false) => {
                     result.set_dress_model("uBody_Dct0AM_c400");
                     for loc in ["c_head_loc", "c_spine1_jnt", "c_spine2_jnt"] { result.commit_8(new_accessory(loc, "null")); }
-                    result.replace(AssetTable_Modes::combat());
                 }
                 (false, true) => { result.set_body_model("oBody_Sdp0AF_c559"); }
                 (false, false) => { result.set_body_model("oBody_Dct0AM_c400"); }
             }
         }
+        result.replace(AssetTable_Modes::combat());
     }
 }

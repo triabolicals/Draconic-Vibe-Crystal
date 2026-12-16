@@ -141,8 +141,8 @@ pub fn commit_for_unit_dress(
         }
         return conditionss;
     }
-    AppearanceManager::swap_asset_condition_enemy_player_unit(condition_unit, &mut conditionss);
     if condition_unit.get_job().hash() == LUEUR_CLASS[2] { AssetFlags::set_condition_key(condition_unit.get_job().get_jid(), false); }
+    AppearanceManager::swap_asset_condition_enemy_player_unit(condition_unit, &mut conditionss);
     if tiki_engage(result, condition_unit, mode, equipped, &mut conditionss) {
         conditionss.flags.set(AssetFlags::EngageTiki, true);
         return conditionss;
@@ -229,6 +229,7 @@ pub fn commit_for_unit_dress(
             return conditionss;
         }
         else { result.commit_2(mode1, condition_unit.get_person(), condition_unit.get_job(), equipped); }
+        print_asset_table_result(result, mode);
         if utils::il2str(result.get_dress_model()).is_some_and(|v| v.contains("AT_c")) || utils::il2str(result.get_body_model()).is_some_and(|v| v.contains("AT_c")) { return conditionss; }
         let asset_force = unit.get_person().get_asset_force().value;
         if asset_force != 0 {
@@ -239,6 +240,7 @@ pub fn commit_for_unit_dress(
                 if generic_mode & 2 != 0 { change_color_by_rng(result, rng); }
             }
             else { AppearanceManager::get_person_appearance(condition_unit, result, mode); }
+            print_asset_table_result(result, mode);
         }
         db.adjust_dress(result, condition_unit, &conditionss);
         if PersonPool::is_nil(condition_unit.get_person()) {

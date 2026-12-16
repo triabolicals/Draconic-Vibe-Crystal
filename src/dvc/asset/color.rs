@@ -185,7 +185,7 @@ pub fn modify_colors(this: CharacterAppearance, go: GameObject, _method_info: Op
     if let Some(pos) = AppearanceManager::BLACK.iter().position(|h| *h == hash) {
         if pos == 4 {
             if let Some(replacement) = PersonPool::get_replacement_index(0, false){
-                if replacement != 0 && replacement != 32 { instanced_materials.iter().for_each(|m| { evil_color(m, true, true); }); }
+                if replacement != 32 { instanced_materials.iter().for_each(|m| { evil_color(m, true, true); }); }
             }
         }
         else {
@@ -247,7 +247,10 @@ fn get_material_from_object(go: GameObject, name: &str) -> Option<Material> {
 }
 fn evil_color(m: Material, hair: bool, eye: bool) {
     let name = m.get_name().to_string();
-    if hair && name.contains("MtHair") { PresetMaterialData::apply_material_preset(PresetMaterialKind::FellHair, m); }
+    if hair && (name.contains("MtHair") || name.contains("Odd")){
+        PresetMaterialData::apply_material_preset(PresetMaterialKind::FellHair, m);
+        m.set_color_2("_BaseColor", Color{r: 0.631, g: 0.164, b: 0.188, a: 1.0});
+    }
     if eye && name.contains("MtEye"){ PresetMaterialData::apply_material_preset(PresetMaterialKind::FellEye, m); }
 }
 fn change_hair_material(m: Material, is_dark: bool) {
@@ -275,9 +278,7 @@ fn change_hair_material(m: Material, is_dark: bool) {
         }
         m.set_color_2("_BaseColor", base_color);
     }
-    else {
-        PresetMaterialData::apply_material_preset(PresetMaterialKind::EmblemHair, m);
-    }
+    else { PresetMaterialData::apply_material_preset(PresetMaterialKind::EmblemHair, m); }
 }
 fn emblem_change_eye_material(m: Material, is_dark: bool) {
     let c = if is_dark { PresetMaterialKind::DarkEmblemEye } else { PresetMaterialKind::EmblemEye };

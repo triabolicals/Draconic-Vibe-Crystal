@@ -250,7 +250,6 @@ pub fn appearance_create_from_result_2(this: AssetTable_Result, map_distance: i3
                                 }
                             }
                         }
-                    // }
                 }
             }
         }
@@ -277,7 +276,7 @@ pub(crate) fn random_body_scale(result: AssetTable_Result, hash: Option<i32>, _i
     }
 }
 pub fn print_asset_table_result(result: AssetTable_Result, mode: i32) {
-    if !DVC::get().print_events { return; }
+    //if !DVC::get().print_events { return; }
         let jid = utils::il2str(result.get_jid()).map(|v| engage::app::Mess::get_game_data_name(v).to_rust_string()).unwrap_or("---".to_string());
         if let Some(pid) = utils::il2str(result.get_pid()) { println!("Asset Table Result PID: {} / {} [Mode: {}]", engage::app::Mess::get_game_data_name(pid), jid, mode); }
         if let Some(ride) = utils::il2str(result.get_ride_model()) { println!("Ride Model: {}", ride); }
